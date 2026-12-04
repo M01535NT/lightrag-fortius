@@ -616,6 +616,9 @@
       "noSourcesYet": "Details for the selected entity and cited excerpts will appear here.",
       "searchIn": "Search in",
       "composerPlaceholder": "Ask something about your documents...",
+      "mobileViewSwitcher": "Switch between conversation and evidence",
+      "mobileConversationTab": "Conversation",
+      "mobileEvidenceTab": "Evidence",
       "lenses": {
         "mix": "Mix",
         "local": "Local",

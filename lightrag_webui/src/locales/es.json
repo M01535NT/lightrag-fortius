@@ -616,6 +616,9 @@
       "noSourcesYet": "Aquí aparecerán el detalle de la entidad seleccionada y los fragmentos citados.",
       "searchIn": "Buscar en",
       "composerPlaceholder": "Pregunta algo sobre tus documentos...",
+      "mobileViewSwitcher": "Cambiar entre conversación y evidencia",
+      "mobileConversationTab": "Conversación",
+      "mobileEvidenceTab": "Evidencia",
       "lenses": {
         "mix": "Mixto",
         "local": "Local",

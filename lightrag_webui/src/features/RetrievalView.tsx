@@ -44,6 +44,7 @@ export default function RetrievalView() {
   const [evidenceLoadingTurn, setEvidenceLoadingTurn] = useState<number | null>(null)
   const [selectedTurnIndex, setSelectedTurnIndex] = useState<number | null>(null)
   const [selectedEntityName, setSelectedEntityName] = useState<string | null>(null)
+  const [mobileEvidenceOpen, setMobileEvidenceOpen] = useState(false)
   const messagesEndRef = useRef<HTMLDivElement>(null)
 
   const getQuerySettingsSnapshot = useCallback(
@@ -162,14 +163,56 @@ export default function RetrievalView() {
   const activeRelationships = activeEvidence?.data?.relationships ?? []
   const activeChunks = activeEvidence?.data?.chunks ?? []
   const activeReferences = activeEvidence?.data?.references ?? []
+  const mobileEvidenceCount = activeEntities.length + activeChunks.length
 
   return (
-    <div className="mx-auto grid h-full max-w-[1440px] grid-cols-1 gap-5 overflow-hidden px-5 py-4 lg:grid-cols-[minmax(0,1fr)_380px] xl:grid-cols-[minmax(0,1fr)_420px]">
+    <div className="mx-auto flex h-full max-w-[1440px] flex-col gap-3 overflow-hidden px-3 py-3 sm:px-5 sm:py-4 lg:grid lg:grid-cols-[minmax(0,1fr)_380px] lg:gap-5 xl:grid-cols-[minmax(0,1fr)_420px]">
+      {/* Mobile view switcher (< lg): full vertical space for either Conversation or Evidence */}
+      <div
+        role="tablist"
+        aria-label={t('seshat.ask.mobileViewSwitcher')}
+        className="bg-[var(--surface-well)] inline-flex w-full shrink-0 items-center rounded-xl p-0.5 lg:hidden"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={!mobileEvidenceOpen}
+          onClick={() => setMobileEvidenceOpen(false)}
+          className={cn(
+            'flex-1 cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 ease-[var(--ease-seshat)]',
+            !mobileEvidenceOpen
+              ? 'bg-card text-foreground shadow-2xs'
+              : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          {t('seshat.ask.mobileConversationTab')}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileEvidenceOpen}
+          onClick={() => setMobileEvidenceOpen(true)}
+          className={cn(
+            'flex-1 cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 ease-[var(--ease-seshat)]',
+            mobileEvidenceOpen
+              ? 'bg-card text-foreground shadow-2xs'
+              : 'text-muted-foreground hover:text-foreground'
+          )}
+        >
+          <span>{t('seshat.ask.mobileEvidenceTab')}</span>
+          {mobileEvidenceCount > 0 && (
+            <span className="bg-accent text-accent-foreground ml-1.5 rounded-full px-1.5 py-0.5 font-mono text-[10px] tabular-nums">
+              {mobileEvidenceCount}
+            </span>
+          )}
+        </button>
+      </div>
+
       {/* Left column: conversation + trace + floating composer */}
-      <div className="flex min-h-0 flex-col gap-3.5 overflow-hidden">
+      <div className={cn('min-h-0 flex-1 flex-col gap-3 overflow-hidden sm:gap-3.5', mobileEvidenceOpen ? 'hidden lg:flex' : 'flex')}>
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto pr-1">
           {session.messages.length === 0 ? (
-            <div className="seshat-card flex flex-col items-start justify-center gap-4 rounded-2xl p-6 sm:p-8">
+            <div className="seshat-card flex flex-col items-start justify-center gap-4 rounded-2xl p-4 sm:p-6 lg:p-8">
               <div className="bg-accent text-accent-foreground inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-medium">
                 <SparklesIcon className="size-3.5" />
                 <span>{t('seshat.ask.emptyBadge')}</span>
@@ -239,7 +282,7 @@ export default function RetrievalView() {
                       )
                     }}
                     className={cn(
-                      'seshat-card rounded-2xl p-5 transition-colors',
+                      'seshat-card rounded-2xl p-4 transition-colors sm:p-5',
                       isSelected && 'border-[var(--brand-cobalt-border)]'
                     )}
                   >
@@ -355,7 +398,7 @@ export default function RetrievalView() {
       </div>
 
       {/* Right column: Evidence Graph + Selected Entity & Sources */}
-      <aside className="flex min-h-0 flex-col gap-4 overflow-y-auto pr-0.5">
+      <aside className={cn('min-h-0 flex-1 flex-col gap-4 overflow-y-auto pr-0.5', mobileEvidenceOpen ? 'flex' : 'hidden lg:flex')}>
         <EvidenceGraphCard
           entities={activeEntities}
           relationships={activeRelationships}

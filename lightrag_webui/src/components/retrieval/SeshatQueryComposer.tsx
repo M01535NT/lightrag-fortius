@@ -109,7 +109,7 @@ export default function SeshatQueryComposer({
         e.preventDefault()
         submit()
       }}
-      className="seshat-card relative rounded-2xl p-3.5 shadow-[var(--shadow-elevated)]"
+      className="seshat-card relative rounded-2xl p-3 shadow-[var(--shadow-elevated)] sm:p-3.5"
       role="search"
     >
       {inputError && (
@@ -134,7 +134,7 @@ export default function SeshatQueryComposer({
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-1.5 text-xs">
           <span className="text-muted-foreground mr-0.5">{t('seshat.ask.searchIn')}</span>
-          <span className="border-[var(--brand-cobalt-border)] bg-accent text-accent-foreground inline-flex items-center rounded-full border px-2.5 py-0.5 font-medium">
+          <span className="border-[var(--brand-cobalt-border)] bg-accent text-accent-foreground inline-flex max-w-[160px] items-center truncate rounded-full border px-2.5 py-0.5 font-medium sm:max-w-[240px]">
             {workspaceName}
           </span>
         </div>
@@ -179,7 +179,7 @@ export default function SeshatQueryComposer({
                 <span className="hidden sm:inline">{t('retrievePanel.querySettings.parametersTitle')}</span>
               </button>
             </PopoverTrigger>
-            <PopoverContent side="top" align="end" className="w-[340px] max-h-[70vh] overflow-y-auto p-3">
+            <PopoverContent side="top" align="end" className="w-[min(340px,calc(100vw-2rem))] max-h-[70vh] overflow-y-auto p-3">
               <QuerySettings />
             </PopoverContent>
           </Popover>
@@ -201,9 +201,9 @@ export default function SeshatQueryComposer({
       />
 
       {/* Bottom lens switcher + submit CTA */}
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="bg-[var(--surface-well)] inline-flex items-center rounded-xl p-0.5">
+      <div className="mt-2 flex items-center justify-between gap-2 pt-1">
+        <div className="flex min-w-0 flex-1 items-center gap-2.5">
+          <div className="bg-[var(--surface-well)] flex max-w-full items-center overflow-x-auto rounded-xl p-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {LENS_OPTIONS.map((item) => {
               const active = querySettings.mode === item.mode
               return (
@@ -212,7 +212,7 @@ export default function SeshatQueryComposer({
                   type="button"
                   onClick={() => updateQuerySettings({ mode: item.mode })}
                   className={cn(
-                    'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 ease-[var(--ease-seshat)]',
+                    'shrink-0 whitespace-nowrap cursor-pointer rounded-lg px-2 py-1 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 ease-[var(--ease-seshat)] sm:px-2.5',
                     active
                       ? 'bg-card text-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground'
@@ -223,7 +223,7 @@ export default function SeshatQueryComposer({
               )
             })}
           </div>
-          <span className="text-muted-foreground hidden text-xs md:inline">
+          <span className="text-muted-foreground hidden truncate text-xs md:inline">
             {t(currentLens.hintKey)}
           </span>
         </div>

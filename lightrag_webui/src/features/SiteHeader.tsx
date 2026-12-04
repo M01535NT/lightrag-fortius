@@ -135,7 +135,7 @@ export default function SiteHeader() {
           </PopoverContent>
         </Popover>
 
-        <TabsList className="h-auto min-w-0 max-w-full flex-nowrap justify-start gap-0.5 overflow-x-auto bg-transparent p-0 sm:gap-1">
+        <TabsList className="h-auto min-w-0 max-w-full flex-nowrap justify-start gap-0.5 overflow-x-auto bg-transparent p-0 sm:gap-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
           <NavPill value="retrieval" currentTab={currentTab}>
             {t('seshat.nav.ask')}
           </NavPill>
@@ -157,7 +157,7 @@ export default function SiteHeader() {
           <button
             type="button"
             onClick={() => setCurrentTab('search')}
-            className="border-border bg-card hover:bg-secondary/60 text-muted-foreground hidden cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors md:inline-flex"
+            className="border-border bg-card hover:bg-secondary/60 text-muted-foreground hidden cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors xl:inline-flex"
           >
             <SearchIcon className="size-3.5" />
             <span>{t('seshat.header.searchShortcut')}</span>
