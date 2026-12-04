@@ -10,6 +10,9 @@ import * as Constants from '@/lib/constants'
 
 import { useSettingsStore } from '@/stores/settings'
 import { useGraphStore } from '@/stores/graph'
+import { useSeshatWorkspaceStore } from '@/stores/seshatWorkspace'
+import { resolveEntityCategory } from '@/lib/entitySemantics'
+import { findPotentialDuplicateNodes } from '@/lib/duplicateEntities'
 
 const isButtonPressed = (ev: MouseEvent | TouchEvent) => {
   if (ev.type.startsWith('mouse')) {
@@ -37,7 +40,12 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
   const selectedEdge = useGraphStore.use.selectedEdge()
   const focusedEdge = useGraphStore.use.focusedEdge()
   const sigmaGraph = useGraphStore.use.sigmaGraph()
+  const rawGraph = useGraphStore.use.rawGraph()
   const graphEdgeCount = useGraphStore.use.graphEdgeCount()
+  const hiddenCategories = useSeshatWorkspaceStore.use.hiddenCategories()
+  const graphFocusDepth = useSeshatWorkspaceStore.use.graphFocusDepth()
+  const selectedDocumentFilter = useSeshatWorkspaceStore.use.selectedDocumentFilter()
+  const highlightDuplicates = useSeshatWorkspaceStore.use.highlightDuplicates()
 
   // Mirror GraphViewer's gating: above EDGE_PERF_LIMIT the sigma instance is
   // (re)built without the edge picking buffer, so edge events cannot fire even
@@ -387,7 +395,12 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
     // we disabled edge events to avoid.
     const _focusedEdge = effectiveEdgeEvents ? focusedEdge || selectedEdge : null
 
-    if (disableHoverEffect || (!_focusedNode && !_focusedEdge)) {
+    const hasActiveFilters =
+      hiddenCategories.length > 0 ||
+      selectedDocumentFilter !== 'all' ||
+      highlightDuplicates
+
+    if (disableHoverEffect || (!_focusedNode && !_focusedEdge && !hasActiveFilters)) {
       setSettings({
         enableEdgeEvents: effectiveEdgeEvents,
         renderEdgeLabels,
@@ -398,12 +411,48 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
       return
     }
 
+    // Precompute hidden nodes from sidebar filters
+    const hiddenNodes = new Set<string>()
+    if (rawGraph && (hiddenCategories.length > 0 || selectedDocumentFilter !== 'all')) {
+      for (const n of rawGraph.nodes) {
+        const cat = resolveEntityCategory(n.properties?.entity_type)
+        if (hiddenCategories.includes(cat)) {
+          hiddenNodes.add(n.id)
+          continue
+        }
+        if (selectedDocumentFilter !== 'all') {
+          const fp = String(n.properties?.file_path || '')
+          const parts = fp.split('<SEP>').map((p) => p.trim())
+          if (!parts.some((p) => p === selectedDocumentFilter || p.endsWith('/' + selectedDocumentFilter) || p.endsWith('\\' + selectedDocumentFilter))) {
+            hiddenNodes.add(n.id)
+          }
+        }
+      }
+    }
+
+    const duplicateNodes =
+      highlightDuplicates && rawGraph
+        ? findPotentialDuplicateNodes(rawGraph.nodes).nodeIds
+        : new Set<string>()
+
     // Precompute the highlight context once, outside the reducers.
     const neighborSet = new Set<string>()
+    const hop2Set = new Set<string>()
     let focusedNodeValid = false
-    if (_focusedNode && graph.hasNode(_focusedNode)) {
+    if (_focusedNode && graph.hasNode(_focusedNode) && !hiddenNodes.has(_focusedNode)) {
       focusedNodeValid = true
-      graph.forEachNeighbor(_focusedNode, (neighbor) => neighborSet.add(neighbor))
+      graph.forEachNeighbor(_focusedNode, (neighbor) => {
+        if (!hiddenNodes.has(neighbor)) neighborSet.add(neighbor)
+      })
+      if (graphFocusDepth === 2) {
+        for (const hop1 of neighborSet) {
+          graph.forEachNeighbor(hop1, (n2) => {
+            if (n2 !== _focusedNode && !neighborSet.has(n2) && !hiddenNodes.has(n2)) {
+              hop2Set.add(n2)
+            }
+          })
+        }
+      }
     }
     let focusedEdgeSource = ''
     let focusedEdgeTarget = ''
@@ -414,9 +463,7 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
       focusedEdgeTarget = graph.target(_focusedEdge)
     }
 
-    const edgeHighlightColor = isDarkTheme
-      ? Constants.edgeColorHighlightedDarkTheme
-      : Constants.edgeColorHighlightedLightTheme
+    const edgeHighlightColor = isDarkTheme ? '#6374FF' : '#3B4BE8'
 
     setSettings({
       enableEdgeEvents: effectiveEdgeEvents,
@@ -424,21 +471,33 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
       renderLabels: effectiveRenderLabels,
 
       nodeReducer: (node, data) => {
+        if (hiddenNodes.has(node)) {
+          return { ...data, hidden: true }
+        }
+
         const newData: NodeType & { labelColor?: string; borderColor?: string } = {
           ...data,
           highlighted: false,
           labelColor
         }
 
+        if (duplicateNodes.has(node)) {
+          newData.highlighted = true
+          newData.borderColor = '#D97706'
+        }
+
         if (focusedNodeValid) {
           if (node === _focusedNode || neighborSet.has(node)) {
             newData.highlighted = true
-            if (node === selectedNode) {
-              newData.borderColor = Constants.nodeBorderColorSelected
+            if (node === _focusedNode) {
+              newData.borderColor = '#3B4BE8'
             }
             if (isDarkTheme) {
               newData.labelColor = Constants.LabelColorHighlightedDarkTheme
             }
+          } else if (hop2Set.has(node)) {
+            newData.highlighted = false
+            newData.borderColor = isDarkTheme ? '#475569' : '#CBD5E1'
           } else {
             newData.color = Constants.nodeColorDisabled
           }
@@ -457,16 +516,26 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
       },
 
       edgeReducer: (edge, data) => {
+        const src = graph.source(edge)
+        const tgt = graph.target(edge)
+        if (hiddenNodes.has(src) || hiddenNodes.has(tgt)) {
+          return { ...data, hidden: true }
+        }
+
         const newData = { ...data, hidden: false, labelColor, color: edgeColor }
 
         if (focusedNodeValid) {
-          // No graph.extremities() here: it allocates an array per edge.
-          const touchesFocused =
-            graph.source(edge) === _focusedNode || graph.target(edge) === _focusedNode
-          if (hideUnselectedEdges) {
-            if (!touchesFocused) newData.hidden = true
-          } else if (touchesFocused) {
+          const touchesFocused = src === _focusedNode || tgt === _focusedNode
+          const touchesHop1AndHop2 =
+            graphFocusDepth === 2 &&
+            ((neighborSet.has(src) && (hop2Set.has(tgt) || neighborSet.has(tgt))) ||
+              (neighborSet.has(tgt) && (hop2Set.has(src) || neighborSet.has(src))))
+          if (touchesFocused) {
             newData.color = edgeHighlightColor
+          } else if (touchesHop1AndHop2) {
+            newData.color = isDarkTheme ? '#475569' : '#CBD5E1'
+          } else if (hideUnselectedEdges) {
+            newData.hidden = true
           }
         } else if (focusedEdgeValid) {
           if (edge === selectedEdge) {
@@ -488,12 +557,17 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
     setSettings,
     sigma,
     sigmaGraph,
+    rawGraph,
     disableHoverEffect,
     isDarkTheme,
     hideUnselectedEdges,
     effectiveEdgeEvents,
     renderEdgeLabels,
-    renderLabels
+    renderLabels,
+    hiddenCategories,
+    graphFocusDepth,
+    selectedDocumentFilter,
+    highlightDuplicates
   ])
 
   return null

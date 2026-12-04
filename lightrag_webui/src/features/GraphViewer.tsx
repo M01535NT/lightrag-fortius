@@ -1,8 +1,8 @@
-import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
+import { useEffect, useState, useMemo, useRef } from 'react'
+import { cn } from '@/lib/utils'
 // import { MiniMap } from '@react-sigma/minimap'
 import { SigmaContainer, useRegisterEvents, useSigma } from '@react-sigma/core'
 import { Settings as SigmaSettings } from 'sigma/settings'
-import { GraphSearchOption, OptionItem } from '@react-sigma/graph-search'
 import {
   EdgeArrowProgram,
   EdgeLineProgram,
@@ -16,16 +16,12 @@ import { EdgeCurvedArrowProgram, createEdgeCurveProgram } from '@sigma/edge-curv
 import FocusOnNode from '@/components/graph/FocusOnNode'
 import LayoutsControl from '@/components/graph/LayoutsControl'
 import GraphControl from '@/components/graph/GraphControl'
-// import ThemeToggle from '@/components/ThemeToggle'
 import ZoomControl from '@/components/graph/ZoomControl'
 import FullScreenControl from '@/components/graph/FullScreenControl'
 import Settings from '@/components/graph/Settings'
-import GraphSearch from '@/components/graph/GraphSearch'
-import GraphLabels from '@/components/graph/GraphLabels'
-import PropertiesView from '@/components/graph/PropertiesView'
-import SettingsDisplay from '@/components/graph/SettingsDisplay'
-import Legend from '@/components/graph/Legend'
-import LegendButton from '@/components/graph/LegendButton'
+import SeshatGraphSidebar from '@/components/graph/SeshatGraphSidebar'
+import SeshatGraphToolbar from '@/components/graph/SeshatGraphToolbar'
+import SeshatGraphInspector from '@/components/graph/SeshatGraphInspector'
 
 import { useSettingsStore } from '@/stores/settings'
 import { useGraphStore } from '@/stores/graph'
@@ -33,7 +29,6 @@ import useIsDarkMode from '@/hooks/useIsDarkMode'
 import { labelColorDarkTheme, labelColorLightTheme, edgeColorDarkTheme, EDGE_PERF_LIMIT } from '@/lib/constants'
 
 import '@react-sigma/core/lib/style.css'
-import '@react-sigma/graph-search/lib/style.css'
 
 // Function to create sigma settings based on theme.
 // `enableEdgeEvents` MUST be passed in (not toggled at runtime): sigma allocates
@@ -152,13 +147,11 @@ const GraphViewer = () => {
   const isFetching = useGraphStore.use.isFetching()
   const isLayoutComputing = useGraphStore.use.isLayoutComputing()
 
-  const showPropertyPanel = useSettingsStore.use.showPropertyPanel()
-  const showNodeSearchBar = useSettingsStore.use.showNodeSearchBar()
   const enableNodeDrag = useSettingsStore.use.enableNodeDrag()
-  const showLegend = useSettingsStore.use.showLegend()
   const theme = useSettingsStore.use.theme()
   const enableEdgeEvents = useSettingsStore.use.enableEdgeEvents()
   const graphEdgeCount = useGraphStore.use.graphEdgeCount()
+  const graphIsEmpty = useGraphStore.use.graphIsEmpty()
 
   // Edge events are disabled above EDGE_PERF_LIMIT regardless of the user
   // setting: the picking buffer renders edges to an extra frame buffer every
@@ -231,93 +224,61 @@ const GraphViewer = () => {
   // but testing showed it wasn't executing or having any effect, while the backup mechanism
   // in GraphControl was sufficient. This code was removed to simplify implementation
 
-  const onSearchFocus = useCallback((value: GraphSearchOption | null) => {
-    if (value === null) useGraphStore.getState().setFocusedNode(null)
-    else if (value.type === 'nodes') useGraphStore.getState().setFocusedNode(value.id)
-  }, [])
-
-  const onSearchSelect = useCallback((value: GraphSearchOption | null) => {
-    if (value === null) {
-      useGraphStore.getState().setSelectedNode(null)
-    } else if (value.type === 'nodes') {
-      useGraphStore.getState().setSelectedNode(value.id, true)
-    }
-  }, [])
-
   const autoFocusedNode = useMemo(() => focusedNode ?? selectedNode, [focusedNode, selectedNode])
-  const searchInitSelectedNode = useMemo(
-    (): OptionItem | null => (selectedNode ? { type: 'nodes', id: selectedNode } : null),
-    [selectedNode]
-  )
 
-  // Always render SigmaContainer but control its visibility with CSS
   return (
-    <div className="relative h-full w-full overflow-hidden">
-      <SigmaContainer
-        settings={memoizedSigmaSettings}
-        className="!bg-background !size-full overflow-hidden"
-        ref={sigmaRef}
-      >
-        <GraphControl />
+    <div className="bg-background grid h-full w-full grid-cols-1 overflow-hidden md:grid-cols-[215px_minmax(0,1fr)_275px] xl:grid-cols-[235px_minmax(0,1fr)_310px]">
+      <div className="hidden h-full min-h-0 md:block">
+        <SeshatGraphSidebar />
+      </div>
 
-        {enableNodeDrag && <GraphEvents />}
+      <div className="seshat-dot-grid relative h-full min-h-0 w-full overflow-hidden">
+        <SeshatGraphToolbar />
 
-        <FocusOnNode node={autoFocusedNode} move={moveToSelectedNode} />
+        <SigmaContainer
+          settings={memoizedSigmaSettings}
+          className={cn('!size-full overflow-hidden !bg-transparent', graphIsEmpty && 'opacity-0')}
+          ref={sigmaRef}
+        >
+          <GraphControl />
 
-        <div className="absolute top-2 left-2 flex items-start gap-2">
-          <GraphLabels />
-          {showNodeSearchBar && !isThemeSwitching && (
-            <GraphSearch
-              value={searchInitSelectedNode}
-              onFocus={onSearchFocus}
-              onChange={onSearchSelect}
-            />
-          )}
-        </div>
+          {enableNodeDrag && <GraphEvents />}
 
-        <div className="bg-background/60 absolute bottom-2 left-2 flex flex-col rounded-xl border-2 backdrop-blur-lg">
-          <LayoutsControl />
-          <ZoomControl />
-          <FullScreenControl />
-          <LegendButton />
-          <Settings />
-          {/* <ThemeToggle /> */}
-        </div>
+          <FocusOnNode node={autoFocusedNode} move={moveToSelectedNode} />
 
-        {showPropertyPanel && (
-          <div className="absolute top-2 right-2 z-10">
-            <PropertiesView />
+          <div className="seshat-card absolute bottom-3 left-3 z-10 flex flex-col rounded-xl p-0.5">
+            <ZoomControl />
+            <FullScreenControl />
+            <LayoutsControl />
+            <Settings />
+          </div>
+        </SigmaContainer>
+
+        {graphIsEmpty && !isFetching && (
+          <div className="pointer-events-none absolute inset-0 flex items-center justify-center p-6">
+            <div className="seshat-card max-w-sm rounded-2xl px-5 py-4 text-center text-xs text-muted-foreground">
+              Sube documentos en la pestaña <strong className="text-foreground">Documentos</strong> para construir y explorar el grafo de conocimiento.
+            </div>
           </div>
         )}
 
-        {showLegend && (
-          <div className="absolute right-2 bottom-10 z-0">
-            <Legend className="bg-background/60 backdrop-blur-lg" />
+        {(isFetching || isLayoutComputing) && (
+          <div className="bg-background/75 absolute inset-0 z-20 flex items-center justify-center backdrop-blur-[2px]">
+            <div className="text-center">
+              <div className="border-primary mx-auto mb-2 h-7 w-7 animate-spin rounded-full border-2 border-t-transparent" />
+              <p className="text-muted-foreground text-xs">
+                {isFetching ? 'Cargando grafo…' : 'Calculando distribución…'}
+              </p>
+            </div>
           </div>
         )}
 
-        {/* <div className="absolute bottom-2 right-2 flex flex-col rounded-xl border-2">
-          <MiniMap width="100px" height="100px" />
-        </div> */}
+        {isThemeSwitching && <div className="sr-only" aria-hidden="true" />}
+      </div>
 
-        <SettingsDisplay />
-      </SigmaContainer>
-
-      {/* Loading overlay - shown for data fetch, theme switch, or layout run. */}
-      {(isFetching || isThemeSwitching || isLayoutComputing) && (
-        <div className="bg-background/80 absolute inset-0 z-10 flex items-center justify-center">
-          <div className="text-center">
-            <div className="border-primary mx-auto mb-2 h-8 w-8 animate-spin rounded-full border-4 border-t-transparent"></div>
-            <p>
-              {isThemeSwitching
-                ? 'Switching Theme...'
-                : isFetching
-                  ? 'Loading Graph Data...'
-                  : 'Computing Layout...'}
-            </p>
-          </div>
-        </div>
-      )}
+      <div className="hidden h-full min-h-0 md:block">
+        <SeshatGraphInspector />
+      </div>
     </div>
   )
 }

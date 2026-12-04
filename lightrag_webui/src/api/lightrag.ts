@@ -1239,6 +1239,17 @@ export const checkEntityNameExists = async (entityName: string): Promise<boolean
   }
 }
 
+export const mergeEntities = async (
+  entitiesToChange: string[],
+  targetEntity: string
+): Promise<{ status: string; message: string; data?: Record<string, any> }> => {
+  const response = await axiosInstance.post('/graph/entities/merge', {
+    entities_to_change: entitiesToChange,
+    entity_to_change_into: targetEntity
+  })
+  return response.data
+}
+
 /**
  * Get the processing status of documents by tracking ID
  * @param trackId The tracking ID returned from upload, text, or texts endpoints

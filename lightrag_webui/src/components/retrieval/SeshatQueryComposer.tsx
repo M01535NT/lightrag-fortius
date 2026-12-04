@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { ArrowRightIcon, CircleAlertIcon, EraserIcon, SlidersHorizontalIcon, SquareIcon, XIcon } from 'lucide-react'
 import type { QueryMode } from '@/api/lightrag'
@@ -55,6 +55,8 @@ export default function SeshatQueryComposer({
   const updateQuerySettings = useQuerySettingsStore.use.updateQuerySettings()
   const status = useBackendState.use.status()
   const activeSpace = useSeshatWorkspaceStore.use.activeSpace()
+  const pendingAskPrompt = useSeshatWorkspaceStore.use.pendingAskPrompt()
+  const setPendingAskPrompt = useSeshatWorkspaceStore.use.setPendingAskPrompt()
 
   const workspaceName = status?.configuration?.workspace || activeSpace
   const currentLens = LENS_OPTIONS.find((l) => l.mode === querySettings.mode) ?? LENS_OPTIONS[0]
@@ -63,6 +65,18 @@ export default function SeshatQueryComposer({
     el.style.height = 'auto'
     el.style.height = `${Math.min(el.scrollHeight, 130)}px`
   }, [])
+
+  useEffect(() => {
+    if (!pendingAskPrompt) return
+    setInputValue(pendingAskPrompt)
+    setPendingAskPrompt(null)
+    requestAnimationFrame(() => {
+      if (textareaRef.current) {
+        adjustHeight(textareaRef.current)
+        textareaRef.current.focus()
+      }
+    })
+  }, [pendingAskPrompt, setPendingAskPrompt, adjustHeight])
 
   const submit = useCallback(() => {
     if (!inputValue.trim() || isLoading) return
