@@ -3121,7 +3121,8 @@ def create_app(args):
             workspace = get_workspace_from_request(request)
             default_workspace = get_default_workspace()
             if workspace is None:
-                workspace = default_workspace
+                active_ws = getattr(rag, "workspace", None)
+                workspace = default_workspace if active_ws is None else active_ws
             pipeline_status = await get_namespace_data(
                 "pipeline_status", workspace=workspace
             )
@@ -3228,7 +3229,7 @@ def create_app(args):
                         "enable_llm_cache_for_extract": args.enable_llm_cache_for_extract,
                         "enable_llm_cache": args.enable_llm_cache,
                         "vlm_process_enable": args.vlm_process_enable,
-                        "workspace": default_workspace,
+                        "workspace": workspace,
                         "storage_workspaces": _get_storage_workspaces(rag),
                         "max_graph_nodes": args.max_graph_nodes,
                         # Rerank configuration

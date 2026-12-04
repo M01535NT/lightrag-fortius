@@ -316,6 +316,12 @@ async def test_seshat_graph_insights_suggest_tags_and_reindex(tmp_path):
     existing_tag = await store.create_tag("Contratos", "#3b6ce8")
 
     with TestClient(app) as client:
+        tag_assign = client.put(
+            "/seshat/documents/doc-1/tags",
+            json={"tag_ids": [existing_tag["id"]]},
+        )
+        assert tag_assign.status_code == 200
+
         ins = client.get("/seshat/graph/insights")
         assert ins.status_code == 200
         body = ins.json()
@@ -326,6 +332,8 @@ async def test_seshat_graph_insights_suggest_tags_and_reindex(tmp_path):
         assert len(body["duplicate_candidates"]) >= 1
         assert body["duplicate_candidates"][0]["score"] == 1.0
         assert any(t["name"] == "Edificio" for t in body["suggested_entity_types"])
+        assert "/uploads/contrato_arrendamiento_2026.pdf" in body["tag_file_paths"][existing_tag["id"]]
+        assert "contrato_arrendamiento_2026.pdf" in body["tag_file_paths"][existing_tag["id"]]
 
         sug = client.post("/seshat/documents/doc-1/suggest-tags", json={})
         assert sug.status_code == 200

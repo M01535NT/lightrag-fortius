@@ -12,8 +12,8 @@
 
 ### Seshat Layer
 - `lightrag/api/seshat_store.py`: Atomic JSON persistence (`<working_dir>/seshat_metadata.json`) for spaces, tags, doc-tag assignments, preferences, and dynamic entity types. Kept strictly separate from LightRAG's `config` KV namespace.
-- `lightrag/api/seshat_workspaces.py`: Option A multi-space isolation via `SeshatWorkspaceRegistry`, `ContextVarProxy`, and pure ASGI `SeshatSpaceMiddleware` routing on `X-Seshat-Space` (unknown headers fall back to `"default"` with `X-Seshat-Space-Fallback: default`).
-- `lightrag/api/routers/seshat_routes.py`: `/seshat/*` REST endpoints (`bootstrap`, spaces/tags/preferences/entity-types CRUD, heuristic `suggest-tags`, `/seshat/search` without LLM degrading gracefully on `StorageCapabilityError`, `/seshat/graph/insights` with duplicate detection, `/seshat/reindex`).
+- `lightrag/api/seshat_workspaces.py`: Option A multi-space isolation via `SeshatWorkspaceRegistry`, `ContextVarProxy`, and pure ASGI `SeshatSpaceMiddleware` routing on `X-Seshat-Space` (unknown headers fall back to `"default"` with `X-Seshat-Space-Fallback: default`). `GET /health` in `lightrag/api/lightrag_server.py` also honors `rag.workspace` so pipeline status reflects the active space.
+- `lightrag/api/routers/seshat_routes.py`: `/seshat/*` REST endpoints (`bootstrap`, spaces/tags/preferences/entity-types CRUD, `PUT /seshat/documents/{doc_id}/tags`, heuristic `suggest-tags`, `/seshat/search` without LLM degrading gracefully on `StorageCapabilityError`, `/seshat/graph/insights` with duplicate detection and `tag_file_paths`, `/seshat/reindex`).
 - `lightrag_webui/src/api/seshat.ts` & `src/stores/seshatWorkspace.ts`: Server-synced Zustand store + `X-Seshat-Space` header injection in `src/api/lightrag.ts` (Axios & streaming `fetch`).
 - `lightrag_webui/vite.config.ts`: Dev proxy MUST match `'/seshat/'` (with trailing slash) so `/seshat-logo.png` is served statically.
 
@@ -52,8 +52,8 @@ Read the matching contract before changing any of these subsystems:
 - **Backend tests**: `.venv\Scripts\python.exe -m pytest <mirror-subset>` (run only directories/files mirroring changed modules; use mocks, never live services; every offline test file needs `pytestmark = pytest.mark.offline`; capture `lightrag` logs via `lightrag_caplog`, never `propagate = True`).
 - **Backend preview server**: Set `$env:EMBEDDING_MODEL` / `$env:EMBEDDING_DIM` and run `.venv\Scripts\lightrag-server.exe --host 127.0.0.1 --port 9621 --working-dir temp/preview_rag_storage`.
 - **Frontend (run from `lightrag_webui/`)**:
-  - `npm run dev` — Vite dev server (`http://localhost:5175/`).
-  - `npx tsc --noEmit` — Verify `0` production TypeScript errors.
+  - `npm run dev` — Vite dev server (`http://localhost:5173/` or next free port).
+  - `npx tsc --noEmit` — Verify `0` production TypeScript errors (pre-existing `*.test.tsx` files require Bun test types).
   - `npm run build` — Production bundle into `lightrag/api/webui/` (must pass `[workspace-audit] first-load` <= `1781198` bytes).
 
 ## Code Style & Git Workflow

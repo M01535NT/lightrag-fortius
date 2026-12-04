@@ -299,7 +299,7 @@ export default function SearchView() {
                         key={ent.name}
                         type="button"
                         onClick={() => openEntityInGraph(ent.name)}
-                        className="seshat-card hover:border-[var(--brand-cobalt-border)] cursor-pointer rounded-2xl p-4 text-left transition-all"
+                        className="seshat-card hover:border-[var(--brand-cobalt-border)] cursor-pointer rounded-2xl p-4 text-left transition-colors duration-150 ease-[var(--ease-seshat)]"
                       >
                         <div className="flex items-start justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2 font-semibold text-foreground">

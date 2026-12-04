@@ -231,7 +231,7 @@ export default function SettingsView() {
                     }
                   }}
                   className={cn(
-                    'seshat-card cursor-pointer rounded-2xl p-4 text-left transition-all',
+                    'seshat-card cursor-pointer rounded-2xl p-4 text-left transition-[border-color,box-shadow] duration-150 ease-[var(--ease-seshat)]',
                     isActive
                       ? 'border-[var(--brand-cobalt-border)] ring-1 ring-[var(--brand-cobalt-border)]'
                       : 'hover:border-muted-foreground/30'

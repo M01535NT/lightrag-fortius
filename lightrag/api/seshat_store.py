@@ -462,6 +462,12 @@ class SeshatStore:
         tids = space_map.get(doc_id, [])
         return list(tids) if isinstance(tids, list) else []
 
+    def get_space_doc_tags(self, space_id: str) -> dict[str, list[str]]:
+        space_map = self._data.get("doc_tags", {}).get(space_id, {})
+        if not isinstance(space_map, dict):
+            return {}
+        return copy.deepcopy(space_map)
+
     async def set_auto_suggest_tags(self, enabled: bool) -> bool:
         async with self._lock:
             self._data["auto_suggest_tags"] = bool(enabled)

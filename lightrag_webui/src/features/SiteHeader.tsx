@@ -25,7 +25,7 @@ function NavPill({ value, currentTab, children }: NavPillProps) {
     <TabsTrigger
       value={value}
       className={cn(
-        'shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2 py-1 text-xs font-medium transition-all duration-150 sm:px-3.5 sm:py-1.5 sm:text-sm',
+        'shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2 py-1 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 ease-[var(--ease-seshat)] sm:px-3.5 sm:py-1.5 sm:text-sm',
         active
           ? '!bg-[var(--ink-pill)] !text-[var(--ink-pill-foreground)] shadow-xs'
           : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'
@@ -197,7 +197,7 @@ export default function SiteHeader() {
           onClick={() => setCurrentTab('settings')}
           aria-label={t('seshat.nav.settings')}
           className={cn(
-            'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-all duration-150 sm:px-3.5 sm:text-sm',
+            'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 ease-[var(--ease-seshat)] sm:px-3.5 sm:text-sm',
             currentTab === 'settings'
               ? 'bg-[var(--ink-pill)] text-[var(--ink-pill-foreground)] shadow-xs'
               : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'

@@ -45,6 +45,8 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
   const hiddenCategories = useSeshatWorkspaceStore.use.hiddenCategories()
   const graphFocusDepth = useSeshatWorkspaceStore.use.graphFocusDepth()
   const selectedDocumentFilter = useSeshatWorkspaceStore.use.selectedDocumentFilter()
+  const selectedTagFilter = useSeshatWorkspaceStore.use.selectedTagFilter()
+  const graphInsights = useSeshatWorkspaceStore.use.graphInsights()
   const highlightDuplicates = useSeshatWorkspaceStore.use.highlightDuplicates()
 
   // Mirror GraphViewer's gating: above EDGE_PERF_LIMIT the sigma instance is
@@ -398,6 +400,7 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
     const hasActiveFilters =
       hiddenCategories.length > 0 ||
       selectedDocumentFilter !== 'all' ||
+      selectedTagFilter !== null ||
       highlightDuplicates
 
     if (disableHoverEffect || (!_focusedNode && !_focusedEdge && !hasActiveFilters)) {
@@ -413,17 +416,48 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
 
     // Precompute hidden nodes from sidebar filters
     const hiddenNodes = new Set<string>()
-    if (rawGraph && (hiddenCategories.length > 0 || selectedDocumentFilter !== 'all')) {
+    const allowedTagPaths =
+      selectedTagFilter !== null
+        ? new Set(graphInsights?.tag_file_paths?.[selectedTagFilter] ?? [])
+        : null
+    if (
+      rawGraph &&
+      (hiddenCategories.length > 0 ||
+        selectedDocumentFilter !== 'all' ||
+        allowedTagPaths !== null)
+    ) {
       for (const n of rawGraph.nodes) {
         const cat = resolveEntityCategory(n.properties?.entity_type)
         if (hiddenCategories.includes(cat)) {
           hiddenNodes.add(n.id)
           continue
         }
+        const fp = String(n.properties?.file_path || '')
+        const parts = fp
+          .split('<SEP>')
+          .map((p) => p.trim())
+          .filter(Boolean)
         if (selectedDocumentFilter !== 'all') {
-          const fp = String(n.properties?.file_path || '')
-          const parts = fp.split('<SEP>').map((p) => p.trim())
-          if (!parts.some((p) => p === selectedDocumentFilter || p.endsWith('/' + selectedDocumentFilter) || p.endsWith('\\' + selectedDocumentFilter))) {
+          if (
+            !parts.some(
+              (p) =>
+                p === selectedDocumentFilter ||
+                p.endsWith('/' + selectedDocumentFilter) ||
+                p.endsWith('\\' + selectedDocumentFilter)
+            )
+          ) {
+            hiddenNodes.add(n.id)
+            continue
+          }
+        }
+        if (allowedTagPaths !== null) {
+          const matchesTag =
+            allowedTagPaths.size > 0 &&
+            parts.some((p) => {
+              const base = p.split(/[\\/]/).pop() ?? p
+              return allowedTagPaths.has(p) || allowedTagPaths.has(base)
+            })
+          if (!matchesTag) {
             hiddenNodes.add(n.id)
           }
         }
@@ -567,6 +601,8 @@ const GraphControl = ({ disableHoverEffect }: { disableHoverEffect?: boolean }) 
     hiddenCategories,
     graphFocusDepth,
     selectedDocumentFilter,
+    selectedTagFilter,
+    graphInsights,
     highlightDuplicates
   ])
 

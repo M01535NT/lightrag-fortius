@@ -98,6 +98,7 @@ export interface SeshatGraphInsightsResponse {
   top_entities: { id: string; name: string; entity_type: string; degree: number }[]
   duplicate_candidates: SeshatDuplicateCandidateDTO[]
   suggested_entity_types: { name: string; count: number }[]
+  tag_file_paths?: Record<string, string[]>
 }
 
 export interface SeshatSuggestTagsResponse {

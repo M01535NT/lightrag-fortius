@@ -221,7 +221,7 @@
     "fetchRetriesExhausted": "No se pudieron cargar los datos del grafo. Usa actualizar para intentar de nuevo.",
     "graphBuildFailed": "No se pudieron renderizar los datos del grafo. Usa actualizar para reintentar.",
     "statusDialog": {
-      "title": "Configuración del servidor LightRAG",
+      "title": "Configuración del servidor Seshat",
       "description": "Consulta el estado actual del sistema y la información de conexión"
     },
     "legend": "Leyenda",

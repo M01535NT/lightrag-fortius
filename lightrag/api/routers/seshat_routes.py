@@ -580,6 +580,48 @@ def create_seshat_routes(
         rag_inst, _ = await registry.get_or_create(space_id)
         graph_storage = getattr(rag_inst, "chunk_entity_relation_graph", None)
 
+        tag_file_paths: dict[str, list[str]] = {}
+        space_doc_tags = registry.store.get_space_doc_tags(space_id)
+        if space_doc_tags:
+            doc_id_list = list(space_doc_tags.keys())
+            doc_path_map: dict[str, str] = {}
+            doc_status_store = getattr(rag_inst, "doc_status", None)
+            if doc_status_store is not None:
+                try:
+                    docs = await doc_status_store.get_by_ids(doc_id_list)
+                    if isinstance(docs, list):
+                        if all(isinstance(d, dict) and d.get("id") for d in docs):
+                            for d in docs:
+                                if d.get("file_path"):
+                                    doc_path_map[str(d["id"])] = str(d["file_path"]).strip()
+                        elif len(docs) == len(doc_id_list):
+                            for did, d in zip(doc_id_list, docs):
+                                if isinstance(d, dict) and d.get("file_path"):
+                                    doc_path_map[did] = str(d["file_path"]).strip()
+                except Exception:
+                    pass
+                missing_ids = [did for did in doc_id_list if did not in doc_path_map]
+                if missing_ids:
+                    for did in missing_ids:
+                        try:
+                            rec = await doc_status_store.get_by_id(did)
+                            if isinstance(rec, dict) and rec.get("file_path"):
+                                doc_path_map[did] = str(rec["file_path"]).strip()
+                        except Exception:
+                            pass
+
+            tag_sets: dict[str, set[str]] = defaultdict(set)
+            for did, tids in space_doc_tags.items():
+                fp = doc_path_map.get(did, "")
+                if not fp:
+                    continue
+                for tid in tids:
+                    tag_sets[tid].add(fp)
+                    base = os.path.basename(fp)
+                    if base:
+                        tag_sets[tid].add(base)
+            tag_file_paths = {tid: sorted(paths) for tid, paths in tag_sets.items()}
+
         if graph_storage is None:
             return {
                 "space_id": space_id,
@@ -592,6 +634,7 @@ def create_seshat_routes(
                 "top_entities": [],
                 "duplicate_candidates": [],
                 "suggested_entity_types": [],
+                "tag_file_paths": tag_file_paths,
             }
 
         nodes = await graph_storage.get_all_nodes()
@@ -686,6 +729,7 @@ def create_seshat_routes(
             "top_entities": top_entities,
             "duplicate_candidates": duplicate_candidates,
             "suggested_entity_types": suggested_entity_types,
+            "tag_file_paths": tag_file_paths,
         }
 
     @router.post("/reindex", dependencies=[Depends(combined_auth)])

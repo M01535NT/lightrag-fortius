@@ -7,7 +7,6 @@ import {
   useCustomizationStore
 } from '@/stores/customization'
 import { resolveUiLanguage } from '@/lib/browserLanguage'
-import defaultLogoUrl from '@/assets/logo.svg'
 import { resolveBrandTitle } from '@/components/customization/brandTitle'
 
 /**
@@ -174,8 +173,8 @@ export function useCustomizedContent(
   return {
     loading: false,
     direction: RTL_LANGUAGES.has(language) ? 'rtl' : 'ltr',
-    logoUrl: defaultLogoUrl,
-    logoAlt: 'LightRAG',
+    logoUrl: './seshat-logo.png',
+    logoAlt: 'Seshat',
     welcomeMarkdown: t('workspace.welcome.defaultMarkdown'),
     queryEmptyMarkdown: t('workspace.queryEmpty.defaultMarkdown'),
     brandTitle: resolveBrandTitle(snapshot?.brand?.title, authStatusTitle),

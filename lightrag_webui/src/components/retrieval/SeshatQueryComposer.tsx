@@ -212,7 +212,7 @@ export default function SeshatQueryComposer({
                   type="button"
                   onClick={() => updateQuerySettings({ mode: item.mode })}
                   className={cn(
-                    'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-all',
+                    'cursor-pointer rounded-lg px-2.5 py-1 text-xs font-medium transition-[color,background-color,box-shadow] duration-150 ease-[var(--ease-seshat)]',
                     active
                       ? 'bg-card text-foreground shadow-2xs'
                       : 'text-muted-foreground hover:text-foreground'
@@ -243,7 +243,7 @@ export default function SeshatQueryComposer({
             type="submit"
             disabled={!inputValue.trim()}
             aria-label={t('retrievePanel.retrieval.send')}
-            className="bg-primary text-primary-foreground hover:bg-primary/90 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-all active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
+            className="bg-primary text-primary-foreground hover:bg-primary/90 flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-xl transition-[background-color,transform,opacity] duration-150 ease-[var(--ease-seshat)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-45"
           >
             <ArrowRightIcon className="size-4" />
           </button>

@@ -98,12 +98,6 @@ interface SeshatWorkspaceState {
   ) => Promise<void>
   deleteEntityType: (id: string) => Promise<void>
 
-  // Legacy/query filters
-  selectedQuerySpaces: string[]
-  selectedQueryTags: string[]
-  toggleQuerySpace: (space: string) => void
-  toggleQueryTag: (tag: string) => void
-
   // Graph workbench runtime filters (non-persisted)
   hiddenCategories: SeshatEntityCategory[]
   graphFocusDepth: 1 | 2
@@ -251,8 +245,6 @@ const useSeshatWorkspaceStoreBase = create<SeshatWorkspaceState>()(
         set({
           activeSpaceId: nextId,
           activeSpace: nextName,
-          selectedQuerySpaces:
-            state.selectedQuerySpaces.length <= 1 ? [nextName] : state.selectedQuerySpaces,
           spaceEpoch: state.spaceEpoch + 1,
           graphInsights: null,
           selectedTagFilter: null,
@@ -375,6 +367,9 @@ const useSeshatWorkspaceStoreBase = create<SeshatWorkspaceState>()(
             tags: res.tags.map(mapTagDto)
           }
         })
+        if (get().graphInsights !== null) {
+          void get().fetchGraphInsights()
+        }
         return res.tag_ids
       },
 
@@ -429,27 +424,6 @@ const useSeshatWorkspaceStoreBase = create<SeshatWorkspaceState>()(
         const res = await updateSeshatEntityTypes(nextList)
         set({ entityTypes: res.entity_types })
       },
-
-      selectedQuerySpaces: ['Espacio principal'],
-      selectedQueryTags: [],
-
-      toggleQuerySpace: (space: string) =>
-        set((state) => {
-          const exists = state.selectedQuerySpaces.includes(space)
-          if (exists && state.selectedQuerySpaces.length === 1) return state
-          return {
-            selectedQuerySpaces: exists
-              ? state.selectedQuerySpaces.filter((s) => s !== space)
-              : [...state.selectedQuerySpaces, space]
-          }
-        }),
-
-      toggleQueryTag: (tag: string) =>
-        set((state) => ({
-          selectedQueryTags: state.selectedQueryTags.includes(tag)
-            ? state.selectedQueryTags.filter((t) => t !== tag)
-            : [...state.selectedQueryTags, tag]
-        })),
 
       hiddenCategories: [],
       graphFocusDepth: 2,
