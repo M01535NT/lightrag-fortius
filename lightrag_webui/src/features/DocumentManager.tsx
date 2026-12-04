@@ -11,12 +11,15 @@ import {
   TableHeader,
   TableRow
 } from '@/components/ui/Table'
-import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/Card'
 import EmptyCard from '@/components/ui/EmptyCard'
 import Checkbox from '@/components/ui/Checkbox'
 import UploadDocumentsDialog from '@/components/documents/UploadDocumentsDialog'
 import ClearDocumentsDialog from '@/components/documents/ClearDocumentsDialog'
 import DeleteDocumentsDialog from '@/components/documents/DeleteDocumentsDialog'
+import IndexingStepsStrip from '@/components/documents/IndexingStepsStrip'
+import InlineUploadDropzone from '@/components/documents/InlineUploadDropzone'
+import { DocumentStepBars, DocumentStatusPill } from '@/components/documents/DocumentStepProgress'
+import DocumentsSideRail from '@/components/documents/DocumentsSideRail'
 import PaginationControls from '@/components/ui/PaginationControls'
 import {
   Dialog,
@@ -30,6 +33,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 
 import {
   scanNewDocuments,
+  reprocessFailedDocuments,
   getDocumentsPaginatedWithTimeout,
   DocStatus,
   DocStatusResponse,
@@ -1639,226 +1643,168 @@ export default function DocumentManager() {
     fetchPaginatedDocuments
   ]);
 
+  const setCurrentTab = useSettingsStore.use.setCurrentTab()
+
+  const handleRetryFailed = useCallback(async () => {
+    try {
+      const res = await reprocessFailedDocuments()
+      toast.success(res.message || t('seshat.docs.retryStarted'))
+      startActivityProbe('scan')
+      void refreshDocumentsThrottled({ auto: false })
+    } catch (err) {
+      toast.error(t('documentPanel.documentManager.errors.scanFailed', { error: errorMessage(err) }))
+    }
+  }, [refreshDocumentsThrottled, startActivityProbe, t])
+
   return (
-    <Card className="!rounded-none !overflow-hidden flex flex-col h-full min-h-0">
-      <CardHeader className="py-2 px-6">
-        <CardTitle className="text-lg">{t('documentPanel.documentManager.title')}</CardTitle>
-      </CardHeader>
-      <CardContent className="flex-1 flex flex-col min-h-0 overflow-auto">
-        <div className="flex justify-between items-center gap-2 mb-2">
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              onClick={scanDocuments}
-              side="bottom"
-              tooltip={t('documentPanel.documentManager.scanTooltip')}
-              size="sm"
-            >
-              <RefreshCwIcon /> {t('documentPanel.documentManager.scanButton')}
-            </Button>
-            <Button
-              variant="outline"
-              onClick={() => setShowPipelineStatus(true)}
-              side="bottom"
-              tooltip={t('documentPanel.documentManager.pipelineStatusTooltip')}
-              size="sm"
-              className={cn(
-                pipelineActive && 'pipeline-busy'
-              )}
-            >
-              <ActivityIcon /> {t('documentPanel.documentManager.pipelineStatusButton')}
-            </Button>
-          </div>
-
-          {/* Pagination Controls in the middle */}
-          {pagination.total_pages > 1 && (
-            <PaginationControls
-              currentPage={pagination.page}
-              totalPages={pagination.total_pages}
-              pageSize={pagination.page_size}
-              totalCount={pagination.total_count}
-              onPageChange={handlePageChange}
-              onPageSizeChange={handlePageSizeChange}
-              isLoading={isRefreshing}
-              compact={true}
-            />
-          )}
-
-          <div className="flex gap-2">
-            {isSelectionMode && (
-              <DeleteDocumentsDialog
-                selectedDocIds={selectedDocIds}
-                onDocumentsDeleted={handleDocumentsDeleted}
-              />
-            )}
-            {isSelectionMode && hasCurrentPageSelection ? (
-              (() => {
-                const buttonProps = getSelectionButtonProps();
-                const IconComponent = buttonProps.icon;
-                return (
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={buttonProps.action}
-                    side="bottom"
-                    tooltip={buttonProps.text}
-                  >
-                    <IconComponent className="h-4 w-4" />
-                    {buttonProps.text}
-                  </Button>
-                );
-              })()
-            ) : !isSelectionMode ? (
-              <ClearDocumentsDialog onDocumentsCleared={handleDocumentsCleared} />
-            ) : null}
-            <UploadDocumentsDialog
-              onUploadBatchAccepted={() => startActivityProbe('upload')}
-              onDocumentsUploaded={async () => { refreshDocumentsThrottled({ auto: false }) }}
-            />
-            <PipelineStatusDialog
-              open={showPipelineStatus}
-              onOpenChange={setShowPipelineStatus}
-            />
-          </div>
-        </div>
-
-        <Card className="flex-1 flex flex-col border rounded-md min-h-0 mb-2">
-          <CardHeader className="flex-none py-2 px-4">
-            <div className="flex justify-between items-center">
-              <CardTitle>{t('documentPanel.documentManager.uploadedTitle')}</CardTitle>
-              <div className="flex items-center gap-2">
-                <div className="flex gap-1" dir={i18n.dir()}>
-                  <Button
-                    size="sm"
-                    variant={statusFilter === 'all' ? 'secondary' : 'outline'}
-                    onClick={() => handleStatusFilterChange('all')}
-                    disabled={isRefreshing}
-                    className={cn(
-                      statusFilter === 'all' && 'bg-gray-100 dark:bg-gray-900 font-medium border border-gray-400 dark:border-gray-500 shadow-sm'
-                    )}
-                  >
-                    {t('documentPanel.documentManager.filters.all')} ({statusCounts.all ?? 0})
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={statusFilter === 'completed' ? 'secondary' : 'outline'}
-                    onClick={() => handleStatusFilterChange('completed')}
-                    disabled={isRefreshing}
-                    className={cn(
-                      completedCount > 0 ? 'text-green-600' : 'text-gray-500',
-                      statusFilter === 'completed' && 'bg-green-100 dark:bg-green-900/30 font-medium border border-green-400 dark:border-green-600 shadow-sm'
-                    )}
-                  >
-                    {t('documentPanel.documentManager.filters.completed')} ({completedCount})
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={statusFilter === 'parse' ? 'secondary' : 'outline'}
-                    onClick={() => handleStatusFilterChange('parse')}
-                    disabled={isRefreshing}
-                    className={cn(
-                      parseCount > 0 ? 'text-cyan-600' : 'text-gray-500',
-                      statusFilter === 'parse' && 'bg-cyan-100 dark:bg-cyan-900/30 font-medium border border-cyan-400 dark:border-cyan-600 shadow-sm'
-                    )}
-                  >
-                    {t('documentPanel.documentManager.filters.parse')} ({parseCount})
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={statusFilter === 'analyze' ? 'secondary' : 'outline'}
-                    onClick={() => handleStatusFilterChange('analyze')}
-                    disabled={isRefreshing}
-                    className={cn(
-                      analyzeCount > 0 ? 'text-indigo-600' : 'text-gray-500',
-                      statusFilter === 'analyze' && 'bg-indigo-100 dark:bg-indigo-900/30 font-medium border border-indigo-400 dark:border-indigo-600 shadow-sm'
-                    )}
-                  >
-                    {t('documentPanel.documentManager.filters.analyze')} ({analyzeCount})
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={statusFilter === 'process' ? 'secondary' : 'outline'}
-                    onClick={() => handleStatusFilterChange('process')}
-                    disabled={isRefreshing}
-                    className={cn(
-                      processCount > 0 ? 'text-blue-600' : 'text-gray-500',
-                      statusFilter === 'process' && 'bg-blue-100 dark:bg-blue-900/30 font-medium border border-blue-400 dark:border-blue-600 shadow-sm'
-                    )}
-                  >
-                    {t('documentPanel.documentManager.filters.process')} ({processCount})
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={statusFilter === 'deleting' ? 'secondary' : 'outline'}
-                    onClick={() => handleStatusFilterChange('deleting')}
-                    disabled={isRefreshing}
-                    className={cn(
-                      deletingCount > 0 ? 'text-orange-600' : 'text-gray-500',
-                      statusFilter === 'deleting' && 'bg-orange-100 dark:bg-orange-900/30 font-medium border border-orange-400 dark:border-orange-600 shadow-sm'
-                    )}
-                  >
-                    {t('documentPanel.documentManager.filters.deleting')} ({deletingCount})
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant={statusFilter === 'failed' ? 'secondary' : 'outline'}
-                    onClick={() => handleStatusFilterChange('failed')}
-                    disabled={isRefreshing}
-                    className={cn(
-                      failedCount > 0 ? 'text-red-600' : 'text-gray-500',
-                      statusFilter === 'failed' && 'bg-red-100 dark:bg-red-900/30 font-medium border border-red-400 dark:border-red-600 shadow-sm'
-                    )}
-                  >
-                    {t('documentPanel.documentManager.filters.failed')} ({failedCount})
-                  </Button>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={handleManualRefresh}
-                  disabled={isRefreshing}
-                  side="bottom"
-                  tooltip={t('documentPanel.documentManager.refreshTooltip')}
-                >
-                  <RotateCcwIcon className="h-4 w-4" />
-                </Button>
-              </div>
-              <div className="flex items-center gap-2">
-                <label
-                  htmlFor="toggle-filename-btn"
-                  className="text-sm text-gray-500"
-                >
-                  {t('documentPanel.documentManager.fileNameLabel')}
-                </label>
-                <Button
-                  id="toggle-filename-btn"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => setShowFileName(!showFileName)}
-                  className="border-gray-200 dark:border-gray-700 hover:bg-gray-100 dark:hover:bg-gray-800"
-                >
-                  {showFileName
-                    ? t('documentPanel.documentManager.hideButton')
-                    : t('documentPanel.documentManager.showButton')
-                  }
-                </Button>
-              </div>
+    <div className="mx-auto max-w-[1440px] px-6 py-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_310px]">
+        {/* Main documents column */}
+        <div className="flex min-w-0 flex-col gap-4">
+          {/* Header row */}
+          <div className="flex flex-wrap items-start justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">
+                {t('seshat.nav.documents')}
+              </h1>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {t('seshat.docs.subtitle')}
+              </p>
             </div>
-            <CardDescription aria-hidden="true" className="hidden">{t('documentPanel.documentManager.uploadedDescription')}</CardDescription>
-          </CardHeader>
 
-          <CardContent className="min-h-0 flex-1 relative p-0" ref={cardContentRef}>
-            {!hasLoadedDocuments && initialLoadError === null && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={scanDocuments}
+                side="bottom"
+                tooltip={t('documentPanel.documentManager.scanTooltip')}
+                size="sm"
+              >
+                <RefreshCwIcon /> {t('documentPanel.documentManager.scanButton')}
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => setShowPipelineStatus(true)}
+                side="bottom"
+                tooltip={t('documentPanel.documentManager.pipelineStatusTooltip')}
+                size="sm"
+                className={cn(pipelineActive && 'pipeline-busy')}
+              >
+                <ActivityIcon /> {t('documentPanel.documentManager.pipelineStatusButton')}
+              </Button>
+              {isSelectionMode && (
+                <DeleteDocumentsDialog
+                  selectedDocIds={selectedDocIds}
+                  onDocumentsDeleted={handleDocumentsDeleted}
+                />
+              )}
+              {isSelectionMode && hasCurrentPageSelection ? (
+                (() => {
+                  const buttonProps = getSelectionButtonProps();
+                  const IconComponent = buttonProps.icon;
+                  return (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={buttonProps.action}
+                      side="bottom"
+                      tooltip={buttonProps.text}
+                    >
+                      <IconComponent className="h-4 w-4" />
+                      {buttonProps.text}
+                    </Button>
+                  );
+                })()
+              ) : !isSelectionMode ? (
+                <ClearDocumentsDialog onDocumentsCleared={handleDocumentsCleared} />
+              ) : null}
+              <UploadDocumentsDialog
+                onUploadBatchAccepted={() => startActivityProbe('upload')}
+                onDocumentsUploaded={async () => { refreshDocumentsThrottled({ auto: false }) }}
+              />
+              <PipelineStatusDialog
+                open={showPipelineStatus}
+                onOpenChange={setShowPipelineStatus}
+              />
+            </div>
+          </div>
+
+          <IndexingStepsStrip />
+
+          <InlineUploadDropzone
+            onUploadBatchAccepted={() => startActivityProbe('upload')}
+            onDocumentsUploaded={async () => { refreshDocumentsThrottled({ auto: false }) }}
+          />
+
+          {/* Compact filter bar */}
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div className="flex flex-wrap items-center gap-1.5" dir={i18n.dir()}>
+              {[
+                { key: 'all' as StatusFilter, label: t('documentPanel.documentManager.filters.all'), count: statusCounts.all ?? 0 },
+                { key: 'completed' as StatusFilter, label: t('documentPanel.documentManager.filters.completed'), count: completedCount },
+                { key: 'process' as StatusFilter, label: t('documentPanel.documentManager.filters.process'), count: processCount + parseCount + analyzeCount },
+                ...(deletingCount > 0 ? [{ key: 'deleting' as StatusFilter, label: t('documentPanel.documentManager.filters.deleting'), count: deletingCount }] : []),
+                { key: 'failed' as StatusFilter, label: t('documentPanel.documentManager.filters.failed'), count: failedCount }
+              ].map((filter) => {
+                const active = statusFilter === filter.key
+                return (
+                  <button
+                    key={filter.key}
+                    type="button"
+                    disabled={isRefreshing}
+                    onClick={() => handleStatusFilterChange(filter.key)}
+                    className={cn(
+                      'cursor-pointer rounded-full border px-3 py-1 text-xs font-medium transition-colors tabular-nums',
+                      active
+                        ? 'border-[var(--brand-cobalt-border)] bg-accent text-accent-foreground'
+                        : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    {filter.label} ({filter.count})
+                  </button>
+                )
+              })}
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={handleManualRefresh}
+                disabled={isRefreshing}
+                side="bottom"
+                tooltip={t('documentPanel.documentManager.refreshTooltip')}
+              >
+                <RotateCcwIcon className={cn('h-4 w-4', isRefreshing && 'animate-spin')} />
+              </Button>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">
+                {t('documentPanel.documentManager.fileNameLabel')}
+              </span>
+              <Button
+                id="toggle-filename-btn"
+                variant="outline"
+                size="sm"
+                onClick={() => setShowFileName(!showFileName)}
+              >
+                {showFileName
+                  ? t('documentPanel.documentManager.hideButton')
+                  : t('documentPanel.documentManager.showButton')}
+              </Button>
+            </div>
+          </div>
+
+          {/* Documents table card */}
+          <div className="seshat-card overflow-hidden rounded-2xl" ref={cardContentRef}>
+            {!hasLoadedDocuments && initialLoadError === null ? (
               <div
-                className="absolute inset-0 flex min-h-0 items-center justify-center"
+                className="flex min-h-[260px] items-center justify-center"
                 role="status"
                 aria-label={t('documentPanel.documentManager.loading')}
               >
-                <RefreshCwIcon className="text-muted-foreground size-8 animate-spin" />
+                <RefreshCwIcon className="text-muted-foreground size-7 animate-spin" />
               </div>
-            )}
-            {!hasLoadedDocuments && initialLoadError !== null && (
-              <div className="absolute inset-0 min-h-0 p-0">
+            ) : !hasLoadedDocuments && initialLoadError !== null ? (
+              <div className="p-6">
                 <EmptyCard
                   title={t('documentPanel.documentManager.loadErrorTitle')}
                   description={initialLoadError}
@@ -1871,172 +1817,134 @@ export default function DocumentManager() {
                   )}
                 />
               </div>
-            )}
-            {hasLoadedDocuments && pagination.total_count === 0 && (
-              <div className="absolute inset-0 min-h-0 p-0">
+            ) : hasLoadedDocuments && pagination.total_count === 0 ? (
+              <div className="p-6">
                 <EmptyCard
                   title={t('documentPanel.documentManager.emptyTitle')}
                   description={t('documentPanel.documentManager.emptyDescription')}
                 />
               </div>
-            )}
-            {hasLoadedDocuments && pagination.total_count > 0 && (
-              <div className="absolute inset-0 flex min-h-0 flex-col p-0">
-                <div className="absolute inset-[-1px] flex flex-col p-0 border rounded-md border-gray-200 dark:border-gray-700 overflow-hidden">
-                  <TooltipProvider>
-                    <Table className="w-full">
-                      <TableHeader className="sticky top-0 bg-background z-10 shadow-sm">
-                        <TableRow className="border-b bg-card/95 backdrop-blur supports-[backdrop-filter]:bg-card/75 shadow-[inset_0_-1px_0_rgba(0,0,0,0.1)]">
-                          <TableHead
-                            aria-sort={ariaSortFor(showFileName ? 'file_path' : 'id')}
-                            className="select-none"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => handleSort('id')}
-                              className={SORT_HEADER_BUTTON_CLASS}
-                            >
-                              {showFileName
-                                ? t('documentPanel.documentManager.columns.fileName')
-                                : t('documentPanel.documentManager.columns.id')
-                              }
-                              {((sortField === 'id' && !showFileName) || (sortField === 'file_path' && showFileName)) && (
-                                <span className="ml-1">
-                                  {sortDirection === 'asc' ? <ArrowUpIcon size={14} /> : <ArrowDownIcon size={14} />}
-                                </span>
+            ) : (
+              <TooltipProvider>
+                <Table className="w-full">
+                  <TableHeader className="bg-card border-b border-border">
+                    <TableRow className="hover:bg-transparent">
+                      <TableHead className="w-10 text-center">
+                        <span className="sr-only">{t('documentPanel.documentManager.columns.select')}</span>
+                      </TableHead>
+                      <TableHead aria-sort={ariaSortFor(showFileName ? 'file_path' : 'id')} className="select-none">
+                        <button
+                          type="button"
+                          onClick={() => handleSort('id')}
+                          className={SORT_HEADER_BUTTON_CLASS}
+                        >
+                          {t('seshat.docs.columns.file')}
+                          {((sortField === 'id' && !showFileName) || (sortField === 'file_path' && showFileName)) && (
+                            <span className="ml-1">
+                              {sortDirection === 'asc' ? <ArrowUpIcon size={14} /> : <ArrowDownIcon size={14} />}
+                            </span>
+                          )}
+                        </button>
+                      </TableHead>
+                      <TableHead>{t('seshat.docs.columns.progress')}</TableHead>
+                      <TableHead>{t('seshat.docs.columns.contribution')}</TableHead>
+                      <TableHead>{t('documentPanel.documentManager.columns.status')}</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody className="text-sm">
+                    {filteredAndSortedDocs.map((doc) => {
+                      const statusDisplay = getStatusDisplay(doc.status)
+                      return (
+                        <TableRow key={doc.id} className="hover:bg-[var(--surface-well)]/60">
+                          <TableCell className="text-center">
+                            <Checkbox
+                              checked={selectedDocIds.includes(doc.id)}
+                              onCheckedChange={(checked) => handleDocumentSelect(doc.id, checked === true)}
+                              aria-label={t('documentPanel.documentManager.selectDocument', {
+                                name: showFileName ? (doc.file_path || doc.id) : doc.id
+                              })}
+                            />
+                          </TableCell>
+                          <TableCell className="max-w-[260px]">
+                            <Tooltip>
+                              <TooltipTrigger asChild>
+                                <div className="truncate font-semibold text-foreground">
+                                  {doc.file_path ? getDisplayFileName(doc, 38) : doc.id}
+                                </div>
+                              </TooltipTrigger>
+                              <TooltipContent side="top" className="max-w-[min(42rem,calc(100vw-2rem))]">
+                                {doc.file_path || doc.id}
+                              </TooltipContent>
+                            </Tooltip>
+                            <div className="text-muted-foreground mt-0.5 flex items-center gap-2 text-xs tabular-nums">
+                              {doc.chunks_count != null && (
+                                <span>{doc.chunks_count} {t('seshat.docs.chunksUnit')}</span>
                               )}
-                            </button>
-                          </TableHead>
-                          <TableHead>{t('documentPanel.documentManager.columns.summary')}</TableHead>
-                          <TableHead>{t('documentPanel.documentManager.columns.status')}</TableHead>
-                          <TableHead>{t('documentPanel.documentManager.columns.length')}</TableHead>
-                          <TableHead>{t('documentPanel.documentManager.columns.chunks')}</TableHead>
-                          <TableHead
-                            aria-sort={ariaSortFor('created_at')}
-                            className="select-none"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => handleSort('created_at')}
-                              className={SORT_HEADER_BUTTON_CLASS}
-                            >
-                              {t('documentPanel.documentManager.columns.created')}
-                              {sortField === 'created_at' && (
-                                <span className="ml-1">
-                                  {sortDirection === 'asc' ? <ArrowUpIcon size={14} /> : <ArrowDownIcon size={14} />}
-                                </span>
+                              {showFileName && <span className="font-mono">{doc.id}</span>}
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <DocumentStepBars status={doc.status} />
+                          </TableCell>
+                          <TableCell className="max-w-[260px]">
+                            {doc.status === 'failed' ? (
+                              <span className="text-[var(--status-err)] line-clamp-1 text-xs">
+                                {doc.error_msg || t('seshat.docs.failedGeneric')}
+                              </span>
+                            ) : (
+                              <span className="text-muted-foreground line-clamp-1 text-xs">
+                                {doc.content_summary || '—'}
+                              </span>
+                            )}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-1.5" title={t(statusDisplay.labelKey)}>
+                              <DocumentStatusPill status={doc.status} />
+                              {doc.status === 'failed' && (
+                                <button
+                                  type="button"
+                                  onClick={() => void handleRetryFailed()}
+                                  className="border-border bg-card hover:bg-secondary cursor-pointer rounded-md border px-2 py-0.5 text-xs font-medium text-foreground"
+                                >
+                                  {t('documentPanel.documentManager.retry')}
+                                </button>
                               )}
-                            </button>
-                          </TableHead>
-                          <TableHead
-                            aria-sort={ariaSortFor('updated_at')}
-                            className="select-none"
-                          >
-                            <button
-                              type="button"
-                              onClick={() => handleSort('updated_at')}
-                              className={SORT_HEADER_BUTTON_CLASS}
-                            >
-                              {t('documentPanel.documentManager.columns.updated')}
-                              {sortField === 'updated_at' && (
-                                <span className="ml-1">
-                                  {sortDirection === 'asc' ? <ArrowUpIcon size={14} /> : <ArrowDownIcon size={14} />}
-                                </span>
-                              )}
-                            </button>
-                          </TableHead>
-                          <TableHead className="w-16 text-center">
-                            {t('documentPanel.documentManager.columns.select')}
-                          </TableHead>
+                              {hasDocumentDetails(doc) && <DocumentStatusDetailsDialog doc={doc} />}
+                            </div>
+                          </TableCell>
                         </TableRow>
-                      </TableHeader>
-                      <TableBody className="text-sm overflow-auto">
-                        {filteredAndSortedDocs.map((doc) => (
-                          <TableRow key={doc.id}>
-                            <TableCell className="truncate font-mono overflow-visible max-w-[250px]">
-                              {showFileName ? (
-                                <>
-                                  <Tooltip>
-                                    <TooltipTrigger asChild>
-                                      <div className="truncate">
-                                        {getDisplayFileName(doc, 30)}
-                                      </div>
-                                    </TooltipTrigger>
-                                    <TooltipContent side="top" className="max-w-[min(42rem,calc(100vw-2rem))]">
-                                      {doc.file_path}
-                                    </TooltipContent>
-                                  </Tooltip>
-                                  <div className="text-xs text-gray-500">{doc.id}</div>
-                                </>
-                              ) : (
-                                <Tooltip>
-                                  <TooltipTrigger asChild>
-                                    <div className="truncate">
-                                      {doc.id}
-                                    </div>
-                                  </TooltipTrigger>
-                                  <TooltipContent side="top" className="max-w-[min(42rem,calc(100vw-2rem))]">
-                                    {doc.file_path}
-                                  </TooltipContent>
-                                </Tooltip>
-                              )}
-                            </TableCell>
-                            <TableCell className="max-w-xs min-w-45 truncate overflow-visible">
-                              <Tooltip>
-                                <TooltipTrigger asChild>
-                                  <div className="truncate">
-                                    {doc.content_summary}
-                                  </div>
-                                </TooltipTrigger>
-                                <TooltipContent side="top" className="max-w-[min(42rem,calc(100vw-2rem))]">
-                                  {doc.content_summary}
-                                </TooltipContent>
-                              </Tooltip>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center">
-                                {(() => {
-                                  const statusDisplay = getStatusDisplay(doc.status)
-                                  return (
-                                    <span className={statusDisplay.className}>
-                                      {t(statusDisplay.labelKey)}
-                                    </span>
-                                  )
-                                })()}
-
-                                {hasDocumentDetails(doc) && <DocumentStatusDetailsDialog doc={doc} />}
-                              </div>
-                            </TableCell>
-                            <TableCell>{doc.content_length ?? '-'}</TableCell>
-                            <TableCell>{doc.chunks_count ?? '-'}</TableCell>
-                            <TableCell className="truncate">
-                              {new Date(doc.created_at).toLocaleString()}
-                            </TableCell>
-                            <TableCell className="truncate">
-                              {new Date(doc.updated_at).toLocaleString()}
-                            </TableCell>
-                            <TableCell className="text-center">
-                              <Checkbox
-                                checked={selectedDocIds.includes(doc.id)}
-                                onCheckedChange={(checked) => handleDocumentSelect(doc.id, checked === true)}
-                                aria-label={t('documentPanel.documentManager.selectDocument', {
-                                  name: showFileName ? (doc.file_path || doc.id) : doc.id
-                                })}
-                                // disabled={doc.status !== 'processed'}
-                                className="mx-auto"
-                              />
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      </TableBody>
-                    </Table>
-                  </TooltipProvider>
-                </div>
-              </div>
+                      )
+                    })}
+                  </TableBody>
+                </Table>
+              </TooltipProvider>
             )}
-          </CardContent>
-        </Card>
-      </CardContent>
-    </Card>
+          </div>
+
+          {pagination.total_pages > 1 && (
+            <div className="flex justify-center pt-1">
+              <PaginationControls
+                currentPage={pagination.page}
+                totalPages={pagination.total_pages}
+                pageSize={pagination.page_size}
+                totalCount={pagination.total_count}
+                onPageChange={handlePageChange}
+                onPageSizeChange={handlePageSizeChange}
+                isLoading={isRefreshing}
+                compact={true}
+              />
+            </div>
+          )}
+        </div>
+
+        {/* Right rail */}
+        <DocumentsSideRail
+          failedCount={failedCount}
+          onRetryFailed={() => void handleRetryFailed()}
+          onOpenGraph={() => setCurrentTab('knowledge-graph')}
+          onOpenPipeline={() => setShowPipelineStatus(true)}
+        />
+      </div>
+    </div>
   )
 }

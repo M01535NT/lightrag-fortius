@@ -1,31 +1,34 @@
-import Button from '@/components/ui/Button'
+import { useState } from 'react'
 import { entryHomeHref } from '@/lib/pathPrefix'
-import { SiteInfo, backendBaseUrl } from '@/lib/constants'
-import AppSettings from '@/components/AppSettings'
+import { backendBaseUrl } from '@/lib/constants'
 import { TabsList, TabsTrigger } from '@/components/ui/Tabs'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover'
+import SeshatLogo from '@/components/SeshatLogo'
+import StatusDialog from '@/components/status/StatusDialog'
 import { useSettingsStore } from '@/stores/settings'
 import { useAuthStore, useBackendState } from '@/stores/state'
+import { useSeshatWorkspaceStore } from '@/stores/seshatWorkspace'
+import { navigationService } from '@/services/navigation'
 import { cn } from '@/lib/utils'
 import { useTranslation } from 'react-i18next'
-import { navigationService } from '@/services/navigation'
-import { ZapIcon, LogOutIcon, BookOpenIcon } from 'lucide-react'
-import GithubIcon from '@/components/icons/GithubIcon'
-import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/Tooltip'
-import TouchDescriptionPopover from '@/components/ui/TouchDescriptionPopover'
+import { ChevronDownIcon, LogOutIcon, SearchIcon } from 'lucide-react'
 
-interface NavigationTabProps {
+interface NavPillProps {
   value: string
   currentTab: string
   children: React.ReactNode
 }
 
-function NavigationTab({ value, currentTab, children }: NavigationTabProps) {
+function NavPill({ value, currentTab, children }: NavPillProps) {
+  const active = currentTab === value
   return (
     <TabsTrigger
       value={value}
       className={cn(
-        'cursor-pointer px-2 py-1 transition-all',
-        currentTab === value ? '!bg-emerald-400 !text-zinc-50' : 'hover:bg-background/60'
+        'cursor-pointer rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all duration-150',
+        active
+          ? '!bg-[var(--ink-pill)] !text-[var(--ink-pill-foreground)] shadow-xs'
+          : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'
       )}
     >
       {children}
@@ -33,147 +36,161 @@ function NavigationTab({ value, currentTab, children }: NavigationTabProps) {
   )
 }
 
-function TabsNavigation() {
-  const currentTab = useSettingsStore.use.currentTab()
-  const { t } = useTranslation()
-
-  return (
-    <div className="flex h-8 self-center">
-      <TabsList className="h-full gap-2">
-        <NavigationTab value="documents" currentTab={currentTab}>
-          {t('header.documents')}
-        </NavigationTab>
-        <NavigationTab value="knowledge-graph" currentTab={currentTab}>
-          {t('header.knowledgeGraph')}
-        </NavigationTab>
-        <NavigationTab value="retrieval" currentTab={currentTab}>
-          {t('header.retrieval')}
-        </NavigationTab>
-      </TabsList>
-    </div>
-  )
-}
-
 export default function SiteHeader() {
   const { t } = useTranslation()
-  const { isGuestMode, coreVersion, apiVersion, username, webuiTitle, webuiDescription } = useAuthStore()
-  const theme = useSettingsStore.use.theme()
-  // Tri-state on purpose — 'unknown' (no successful /health yet) hides the
-  // entry point rather than guessing; see apiDocsCapability in stores/state.ts.
-  const apiDocsCapability = useBackendState.use.apiDocsCapability()
-  // /docs renders Swagger UI itself; the theme query param keeps it visually
-  // consistent with the WebUI ('system' falls back to the OS preference).
-  const apiDocsUrl = `${backendBaseUrl}/docs?theme=${theme === 'system' ? 'auto' : theme}`
+  const currentTab = useSettingsStore.use.currentTab()
+  const setCurrentTab = useSettingsStore.use.setCurrentTab()
+  const { isGuestMode, username } = useAuthStore()
+  const health = useBackendState.use.health()
+  const pipelineActive = useBackendState.use.pipelineActive()
+  const status = useBackendState.use.status()
+  const activeSpace = useSeshatWorkspaceStore.use.activeSpace()
 
-  const versionDisplay = (coreVersion && apiVersion)
-    ? `${coreVersion}/${apiVersion}`
-    : null;
+  const [spaceOpen, setSpaceOpen] = useState(false)
+  const [statusDialogOpen, setStatusDialogOpen] = useState(false)
 
-  // Check if frontend needs rebuild (apiVersion ends with warning symbol)
-  const hasWarning = apiVersion?.endsWith('⚠️');
-  const versionTooltip = hasWarning
-    ? t('header.frontendNeedsRebuild')
-    : versionDisplay ? `v${versionDisplay}` : '';
+  const workspaceName = status?.configuration?.workspace || activeSpace
 
   const handleLogout = () => {
-    navigationService.navigateToUnauthenticated();
+    navigationService.navigateToUnauthenticated()
   }
 
   return (
-    <header className="border-border/40 bg-background/95 supports-[backdrop-filter]:bg-background/60 sticky top-0 z-50 flex h-10 w-full border-b px-4 backdrop-blur">
-      <div className="min-w-[200px] w-auto flex items-center">
-        {/* Document-relative brand link: under HashRouter the pathname always
-            names this entry, so this resolves back to THIS entry — never a
-            cross-entry jump, under any proxy prefix or the dev server's
-            file-per-entry layout (see entryHomeHref). */}
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <a href={entryHomeHref(window.location.pathname)} className="flex items-center">
-                <ZapIcon className="mr-2 size-4 text-emerald-400" aria-hidden="true" />
-                <span className="font-bold md:inline-block">{SiteInfo.name}</span>
-                {webuiTitle && (
-                  <>
-                    <span className="mx-1 text-xs text-gray-500 dark:text-gray-400" aria-hidden="true">|</span>
-                    <span className="text-sm font-medium">{webuiTitle}</span>
-                  </>
-                )}
-              </a>
-            </TooltipTrigger>
-            {webuiDescription && (
-              <TooltipContent side="bottom">
-                {webuiDescription}
-              </TooltipContent>
-            )}
-          </Tooltip>
-        </TooltipProvider>
-        <TouchDescriptionPopover description={webuiDescription} />
+    <header className="border-border bg-card/95 sticky top-0 z-40 flex h-14 w-full shrink-0 items-center justify-between gap-4 border-b px-5 backdrop-blur-sm">
+      {/* Left: Brand + Space selector + Navigation */}
+      <div className="flex min-w-0 items-center gap-2.5 lg:gap-4">
+        <a
+          href={entryHomeHref(window.location.pathname)}
+          className="flex shrink-0 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+        >
+          <SeshatLogo />
+        </a>
+
+        <Popover open={spaceOpen} onOpenChange={setSpaceOpen}>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              className="border-border bg-card hover:bg-secondary/60 text-foreground hidden cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-xs font-medium shadow-2xs transition-colors lg:inline-flex"
+            >
+              <span className="text-muted-foreground">{t('seshat.header.spacePrefix')}</span>
+              <span className="max-w-[140px] truncate">{workspaceName}</span>
+              <ChevronDownIcon className="text-muted-foreground size-3.5 shrink-0" />
+            </button>
+          </PopoverTrigger>
+          <PopoverContent align="start" className="w-64 p-2">
+            <div className="px-2 py-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
+              {t('seshat.header.activeSpace')}
+            </div>
+            <div className="bg-[var(--surface-well)] flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium">
+              <span className="truncate">{workspaceName}</span>
+              <span className="bg-accent text-accent-foreground rounded px-1.5 py-0.5 text-[11px]">
+                {t('seshat.header.currentBadge')}
+              </span>
+            </div>
+            <div className="border-border mt-2 border-t pt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSpaceOpen(false)
+                  setCurrentTab('settings')
+                }}
+                className="hover:bg-secondary w-full cursor-pointer rounded-md px-2.5 py-1.5 text-left text-xs font-medium text-primary transition-colors"
+              >
+                {t('seshat.header.manageSpaces')}
+              </button>
+            </div>
+          </PopoverContent>
+        </Popover>
+
+        <TabsList className="h-auto bg-transparent p-0 gap-1">
+          <NavPill value="retrieval" currentTab={currentTab}>
+            {t('seshat.nav.ask')}
+          </NavPill>
+          <NavPill value="knowledge-graph" currentTab={currentTab}>
+            {t('seshat.nav.graph')}
+          </NavPill>
+          <NavPill value="documents" currentTab={currentTab}>
+            {t('seshat.nav.documents')}
+          </NavPill>
+          <NavPill value="search" currentTab={currentTab}>
+            {t('seshat.nav.search')}
+          </NavPill>
+        </TabsList>
       </div>
 
-      <div className="flex h-10 flex-1 items-center justify-center">
-        <TabsNavigation />
-        {isGuestMode && (
-          <div className="ml-2 self-center px-2 py-1 text-xs bg-amber-100 text-amber-800 dark:bg-amber-900 dark:text-amber-200 rounded-md">
-            {t('login.guestMode', 'Guest Mode')}
-          </div>
+      {/* Right: Quick search trigger (when useful), Index status, Settings */}
+      <div className="flex shrink-0 items-center gap-3">
+        {currentTab === 'knowledge-graph' && (
+          <button
+            type="button"
+            onClick={() => setCurrentTab('search')}
+            className="border-border bg-card hover:bg-secondary/60 text-muted-foreground hidden cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs transition-colors md:inline-flex"
+          >
+            <SearchIcon className="size-3.5" />
+            <span>{t('seshat.header.searchShortcut')}</span>
+            <kbd className="bg-[var(--surface-well)] text-muted-foreground rounded px-1.5 py-0.5 font-mono text-[10px]">
+              ⌘K
+            </kbd>
+          </button>
+        )}
+
+        <button
+          type="button"
+          onClick={() => setStatusDialogOpen(true)}
+          className="hover:bg-secondary/70 flex cursor-pointer items-center gap-2 rounded-lg px-2.5 py-1.5 text-xs font-medium transition-colors"
+          title={t('header.deploymentInfo')}
+        >
+          <span
+            className={cn(
+              'size-2 rounded-full',
+              !health
+                ? 'bg-[var(--status-err)]'
+                : pipelineActive
+                  ? 'bg-[var(--brand-cobalt)] animate-pulse'
+                  : 'bg-[var(--status-ok)]'
+            )}
+          />
+          <span className="text-muted-foreground hidden lg:inline">
+            {!health
+              ? t('seshat.header.statusDisconnected')
+              : pipelineActive
+                ? t('seshat.header.statusIndexing')
+                : t('seshat.header.statusUpToDate')}
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setCurrentTab('settings')}
+          className={cn(
+            'cursor-pointer rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all duration-150',
+            currentTab === 'settings'
+              ? 'bg-[var(--ink-pill)] text-[var(--ink-pill-foreground)] shadow-xs'
+              : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'
+          )}
+        >
+          {t('seshat.nav.settings')}
+        </button>
+
+        {!isGuestMode && (
+          <button
+            type="button"
+            onClick={handleLogout}
+            title={`${t('header.logout')} (${username})`}
+            aria-label={t('header.logout')}
+            className="text-muted-foreground hover:bg-secondary hover:text-foreground cursor-pointer rounded-lg p-1.5 transition-colors"
+          >
+            <LogOutIcon className="size-4" />
+          </button>
         )}
       </div>
 
-      <nav className="w-[200px] flex items-center justify-end">
-        <div className="flex items-center gap-2">
-          {versionDisplay && (
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <span className="text-xs text-gray-500 dark:text-gray-400 mr-1 cursor-default">
-                    v{versionDisplay}
-                  </span>
-                </TooltipTrigger>
-                <TooltipContent side="bottom">
-                  {versionTooltip}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          )}
-          {/* asChild makes the ANCHOR the single interactive control — a
-              <button> wrapping an <a> is invalid nested interactive content.
-              The aria-label names the link itself, not only its tooltip. */}
-          {apiDocsCapability === 'available' && (
-            <Button asChild variant="ghost" size="icon" side="bottom" tooltip={t('header.apiDocs')}>
-              <a
-                href={apiDocsUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label={t('header.apiDocs')}
-              >
-                <BookOpenIcon className="size-4" aria-hidden="true" />
-              </a>
-            </Button>
-          )}
-          <Button asChild variant="ghost" size="icon" side="bottom" tooltip={t('header.projectRepository')}>
-            <a
-              href={SiteInfo.github}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label={t('header.projectRepository')}
-            >
-              <GithubIcon className="size-4" />
-            </a>
-          </Button>
-          <AppSettings />
-          {!isGuestMode && (
-            <Button
-              variant="ghost"
-              size="icon"
-              side="bottom"
-              tooltip={`${t('header.logout')} (${username})`}
-              onClick={handleLogout}
-            >
-              <LogOutIcon className="size-4" aria-hidden="true" />
-            </Button>
-          )}
-        </div>
-      </nav>
+      <StatusDialog
+        open={statusDialogOpen}
+        onOpenChange={setStatusDialogOpen}
+        status={status}
+      />
+      <span className="sr-only" data-backend-base={backendBaseUrl} />
     </header>
   )
 }

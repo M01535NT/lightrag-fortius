@@ -250,6 +250,57 @@ export type QueryResponse = {
   llm_generated?: boolean
 }
 
+export type QueryDataEntity = {
+  entity_name: string
+  entity_type?: string
+  description?: string
+  source_id?: string
+  file_path?: string
+  reference_id?: string
+}
+
+export type QueryDataRelationship = {
+  src_id: string
+  tgt_id: string
+  description?: string
+  keywords?: string
+  weight?: number
+  source_id?: string
+  file_path?: string
+  reference_id?: string
+}
+
+export type QueryDataChunk = {
+  content: string
+  file_path?: string
+  chunk_id?: string
+  reference_id?: string
+}
+
+export type QueryDataReference = {
+  reference_id: string
+  file_path: string
+}
+
+export type QueryDataResponse = {
+  status: 'success' | 'failure'
+  message: string
+  data: {
+    entities?: QueryDataEntity[]
+    relationships?: QueryDataRelationship[]
+    chunks?: QueryDataChunk[]
+    references?: QueryDataReference[]
+  }
+  metadata?: {
+    query_mode?: string
+    keywords?: {
+      high_level?: string[]
+      low_level?: string[]
+    }
+    processing_info?: Record<string, number>
+  }
+}
+
 export type EntityUpdateResponse = {
   status: string
   message: string
@@ -663,6 +714,14 @@ export const queryText = async (
   signal?: AbortSignal
 ): Promise<QueryResponse> => {
   const response = await axiosInstance.post('/query', request, { signal })
+  return response.data
+}
+
+export const queryData = async (
+  request: QueryRequest,
+  signal?: AbortSignal
+): Promise<QueryDataResponse> => {
+  const response = await axiosInstance.post('/query/data', request, { signal })
   return response.data
 }
 

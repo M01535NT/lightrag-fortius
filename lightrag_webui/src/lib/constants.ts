@@ -100,7 +100,7 @@ export const supportedFileTypes = {
 }
 
 export const SiteInfo = {
-  name: 'LightRAG',
+  name: 'Seshat',
   home: '/',
   github: 'https://github.com/HKUDS/LightRAG'
 }

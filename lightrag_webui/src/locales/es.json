@@ -552,5 +552,152 @@
     "unavailableTitle": "No se pudo determinar el acceso a la WebUI",
     "unavailable": "El servidor no informó cómo está configurado el acceso a la WebUI: puede estar inaccesible en este momento o su backend podría ser anterior a esta WebUI. Verifica la conexión y que las versiones del frontend y backend coincidan, y vuelve a comprobarlo. Nunca se habilita el acceso de invitado sin esta información.",
     "retry": "Verificar de nuevo"
+  },
+  "seshat": {
+    "nav": {
+      "ask": "Preguntar",
+      "graph": "Grafo",
+      "documents": "Documentos",
+      "search": "Buscar",
+      "settings": "Ajustes"
+    },
+    "header": {
+      "spacePrefix": "Espacio:",
+      "activeSpace": "Espacio activo",
+      "currentBadge": "Actual",
+      "manageSpaces": "Administrar espacios y tipos",
+      "searchShortcut": "Buscar en todo...",
+      "statusUpToDate": "Índice al día",
+      "statusIndexing": "Indexando…",
+      "statusDisconnected": "Sin conexión"
+    },
+    "entityTypes": {
+      "person": "Persona",
+      "concept": "Concepto",
+      "clause": "Cláusula",
+      "norm": "Norma"
+    },
+    "entityTypeHints": {
+      "person": "Partes, testigos, organizaciones",
+      "concept": "Obligaciones, figuras, temas clave",
+      "clause": "Cláusulas, anexos, secciones",
+      "norm": "Leyes, códigos, artículos"
+    },
+    "ask": {
+      "emptyBadge": "Base de conocimiento conectada",
+      "emptyTitle": "Pregunta con evidencia trazable",
+      "emptyDescription": "Seshat responde combinando tu grafo de conocimiento y los fragmentos exactos de tus documentos, mostrando qué entidades y fuentes respaldan cada respuesta.",
+      "starter1": "¿Qué entidades y temas principales hay en mis documentos?",
+      "starter2": "Resume las obligaciones o acuerdos clave registrados",
+      "starter3": "¿Qué documentos respaldan los conceptos más conectados?",
+      "lensBadge": "Lente: {{lens}}",
+      "evidenceSummary": "{{entities}} entidades · {{relations}} relaciones · {{chunks}} fragmentos",
+      "viewInFullGraph": "Ver en el grafo completo",
+      "compareLens": "Comparar con otro lente",
+      "chooseCompareLens": "Reintentar con otro lente",
+      "traceTitle": "Cómo se encontró esta respuesta",
+      "traceStep1": "01 · PALABRAS CLAVE",
+      "traceStep2": "02 · ENTIDADES",
+      "traceStep3": "03 · RELACIONES",
+      "traceStep4": "04 · FRAGMENTOS",
+      "concreteKeywords": "Concretas:",
+      "themeKeywords": "Temas:",
+      "traceEntitiesBody": "encontradas en el grafo",
+      "traceRelationsBody": "conexiones entre ellas",
+      "traceChunksBody": "párrafos de {{docs}} documento(s)",
+      "evidenceGraphTitle": "Grafo de evidencia",
+      "evidenceGraphSubtitle": "Lo iluminado es lo que usó la respuesta",
+      "openGraph": "Abrir grafo",
+      "loadingEvidence": "Trazando entidades y fuentes…",
+      "noEvidenceGraph": "Haz una pregunta para ver aquí las entidades y conexiones que respaldan la respuesta.",
+      "connectsWith": "Conecta con {{count}} entidades.",
+      "sourcesTitle": "Fuentes de la respuesta",
+      "sourcesHeading": "FUENTES",
+      "noSourcesYet": "Aquí aparecerán el detalle de la entidad seleccionada y los fragmentos citados.",
+      "searchIn": "Buscar en",
+      "composerPlaceholder": "Pregunta algo sobre tus documentos...",
+      "lenses": {
+        "mix": "Mixto",
+        "local": "Local",
+        "global": "Global",
+        "hybrid": "Híbrido",
+        "naive": "Solo texto"
+      },
+      "lensHints": {
+        "mix": "Grafo + texto. Lo más completo; recomendado.",
+        "local": "Enfocado en entidades puntuales y su entorno.",
+        "global": "Enfocado en relaciones amplias y temas globales.",
+        "hybrid": "Combina enfoque local y global del grafo.",
+        "naive": "Búsqueda vectorial directa sobre párrafos."
+      }
+    },
+    "docs": {
+      "subtitle": "Cada archivo pasa por cuatro pasos antes de alimentar el grafo.",
+      "dropzoneLead": "Arrastra archivos aquí",
+      "dropzoneRest": "o haz clic para seleccionarlos. Se indexan solos, en orden.",
+      "retryStarted": "Reprocesando documentos con error",
+      "chunksUnit": "párrafos",
+      "failedGeneric": "No se pudo leer el texto",
+      "steps": {
+        "read": {
+          "title": "LEER",
+          "description": "Texto de PDF, Word, Excel e imágenes"
+        },
+        "chunk": {
+          "title": "FRAGMENTAR",
+          "description": "Se divide en párrafos buscables"
+        },
+        "extract": {
+          "title": "EXTRAER",
+          "description": "Entidades y relaciones con el modelo"
+        },
+        "merge": {
+          "title": "FUSIONAR",
+          "description": "Se une al grafo sin duplicar"
+        }
+      },
+      "columns": {
+        "file": "Archivo",
+        "progress": "Progreso",
+        "contribution": "Aportó al grafo"
+      },
+      "stepStatus": {
+        "ready": "Listo",
+        "step1": "Paso 1 de 4",
+        "step2": "Paso 2 de 4",
+        "step3": "Paso 3 de 4",
+        "pending": "En espera",
+        "error": "Error"
+      },
+      "learnedTitle": "Lo que aprendió el grafo",
+      "learnedEmpty": "Sube documentos para ver aquí las entidades principales incorporadas al grafo.",
+      "inGraph": "en grafo",
+      "viewChangesInGraph": "Ver los cambios en el grafo",
+      "failedBannerTitle": "{{count}} documento(s) con error",
+      "failedBannerBody": "Algunos archivos fallaron al leerse o extraerse. Puedes reintentar su procesamiento.",
+      "retryFailedAction": "Reintentar con error",
+      "pipelineActiveTitle": "Indexación en curso",
+      "pipelineActiveBody": "El motor está extrayendo entidades y relaciones para incorporarlas al grafo.",
+      "pipelineIdleTitle": "Flujo listo",
+      "pipelineIdleBody": "Todos los documentos en cola terminaron de procesarse. Puedes revisar el estado del flujo en cualquier momento."
+    },
+    "search": {
+      "placeholder": "Buscar entidades en el grafo…",
+      "phaseBanner": "Vista previa de Fase 1: búsqueda en vivo de entidades del grafo. La búsqueda unificada por relaciones y fragmentos entre espacios llega en la Fase 2.",
+      "matchingEntities": "Entidades coincidentes · {{count}}",
+      "popularEntities": "Entidades destacadas del grafo",
+      "loading": "Buscando…",
+      "empty": "No se encontraron entidades coincidentes."
+    },
+    "settings": {
+      "title": "Organización del conocimiento",
+      "subtitle": "Espacios, preferencias de la aplicación y tipos de entidad que el modelo reconoce.",
+      "spacesTitle": "Espacios",
+      "activeWorkspaceHint": "Espacio de trabajo activo conectado al servidor.",
+      "preferencesTitle": "Preferencias de Seshat",
+      "preferencesSubtitle": "Idioma, apariencia y herramientas técnicas del servidor.",
+      "entityTypesTitle": "Tipos de entidad",
+      "entityTypesSubtitle": "Paleta semántica usada para distinguir nodos en respuestas y grafo."
+    }
   }
 }

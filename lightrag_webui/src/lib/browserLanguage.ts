@@ -89,7 +89,7 @@ export function detectBrowserLanguage(
  * requested locale is not declared), which is the same outcome wherever the
  * bundle has no English variant — and the right one wherever it does.
  */
-export const DEFAULT_UI_LANGUAGE: SupportedUiLanguage = 'en'
+export const DEFAULT_UI_LANGUAGE: SupportedUiLanguage = 'es'
 
 /**
  * The full priority chain, shared by the i18n bootstrap and the branding

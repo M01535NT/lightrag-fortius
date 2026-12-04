@@ -13,7 +13,7 @@ import { withoutLegacyApiKey } from '@/migrations/removeLegacyApiKey'
 
 type Theme = 'dark' | 'light' | 'system'
 type Language = 'en' | 'zh' | 'fr' | 'ar' | 'zh_TW' | 'ru' | 'ja' | 'de' | 'uk' | 'ko' | 'vi' | 'id' | 'es'
-type Tab = 'documents' | 'knowledge-graph' | 'retrieval'
+export type Tab = 'retrieval' | 'knowledge-graph' | 'documents' | 'search' | 'settings'
 
 // NOTE: `querySettings` and `retrievalHistory` were split out of this store
 // into their own persist keys — see stores/querySettings.ts,
@@ -97,8 +97,8 @@ interface SettingsState {
 const useSettingsStoreBase = create<SettingsState>()(
   persist(
     (set) => ({
-      theme: 'system',
-      language: 'en',
+      theme: 'light',
+      language: 'es',
       languageUserSelected: false,
       showPropertyPanel: true,
       showNodeSearchBar: true,
@@ -122,7 +122,7 @@ const useSettingsStoreBase = create<SettingsState>()(
 
       enableHealthCheck: true,
 
-      currentTab: 'documents',
+      currentTab: 'retrieval',
       showFileName: false,
       documentsPageSize: 10,
 

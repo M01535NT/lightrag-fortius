@@ -552,5 +552,152 @@
     "unavailableTitle": "WebUI access could not be determined",
     "unavailable": "The server did not report how WebUI access is configured: it may be unreachable right now, or its backend may be older than this WebUI. Check the connection and that the frontend and backend versions match, then check again. Guest access is never enabled without this information.",
     "retry": "Check again"
+  },
+  "seshat": {
+    "nav": {
+      "ask": "Ask",
+      "graph": "Graph",
+      "documents": "Documents",
+      "search": "Search",
+      "settings": "Settings"
+    },
+    "header": {
+      "spacePrefix": "Space:",
+      "activeSpace": "Active space",
+      "currentBadge": "Current",
+      "manageSpaces": "Manage spaces & types",
+      "searchShortcut": "Search everything...",
+      "statusUpToDate": "Index up to date",
+      "statusIndexing": "Indexing…",
+      "statusDisconnected": "Disconnected"
+    },
+    "entityTypes": {
+      "person": "Person",
+      "concept": "Concept",
+      "clause": "Clause",
+      "norm": "Norm"
+    },
+    "entityTypeHints": {
+      "person": "Parties, witnesses, organizations",
+      "concept": "Obligations, concepts, key topics",
+      "clause": "Clauses, annexes, sections",
+      "norm": "Laws, codes, articles"
+    },
+    "ask": {
+      "emptyBadge": "Knowledge base connected",
+      "emptyTitle": "Ask with traceable evidence",
+      "emptyDescription": "Seshat answers by combining your knowledge graph and exact document excerpts, showing which entities and sources support each answer.",
+      "starter1": "What are the main entities and topics in my documents?",
+      "starter2": "Summarize the key obligations or agreements recorded",
+      "starter3": "Which documents support the most connected concepts?",
+      "lensBadge": "Lens: {{lens}}",
+      "evidenceSummary": "{{entities}} entities · {{relations}} relations · {{chunks}} excerpts",
+      "viewInFullGraph": "View in full graph",
+      "compareLens": "Compare with another lens",
+      "chooseCompareLens": "Retry with another lens",
+      "traceTitle": "How this answer was found",
+      "traceStep1": "01 · KEYWORDS",
+      "traceStep2": "02 · ENTITIES",
+      "traceStep3": "03 · RELATIONS",
+      "traceStep4": "04 · EXCERPTS",
+      "concreteKeywords": "Concrete:",
+      "themeKeywords": "Themes:",
+      "traceEntitiesBody": "found in the graph",
+      "traceRelationsBody": "connections between them",
+      "traceChunksBody": "paragraphs from {{docs}} document(s)",
+      "evidenceGraphTitle": "Evidence graph",
+      "evidenceGraphSubtitle": "Highlighted nodes were used in the answer",
+      "openGraph": "Open graph",
+      "loadingEvidence": "Tracing entities and sources…",
+      "noEvidenceGraph": "Ask a question to see the entities and connections supporting the answer.",
+      "connectsWith": "Connects with {{count}} entities.",
+      "sourcesTitle": "Answer sources",
+      "sourcesHeading": "SOURCES",
+      "noSourcesYet": "Details for the selected entity and cited excerpts will appear here.",
+      "searchIn": "Search in",
+      "composerPlaceholder": "Ask something about your documents...",
+      "lenses": {
+        "mix": "Mix",
+        "local": "Local",
+        "global": "Global",
+        "hybrid": "Hybrid",
+        "naive": "Text only"
+      },
+      "lensHints": {
+        "mix": "Graph + text. Most complete; recommended.",
+        "local": "Focused on specific entities and neighbors.",
+        "global": "Focused on broad relationships and themes.",
+        "hybrid": "Combines local and global graph retrieval.",
+        "naive": "Direct vector search over paragraphs."
+      }
+    },
+    "docs": {
+      "subtitle": "Each file goes through four steps before feeding the graph.",
+      "dropzoneLead": "Drop files here",
+      "dropzoneRest": "or click to browse. They are indexed automatically in order.",
+      "retryStarted": "Reprocessing failed documents",
+      "chunksUnit": "chunks",
+      "failedGeneric": "Could not extract text",
+      "steps": {
+        "read": {
+          "title": "READ",
+          "description": "Text from PDF, Word, Excel and images"
+        },
+        "chunk": {
+          "title": "CHUNK",
+          "description": "Split into searchable paragraphs"
+        },
+        "extract": {
+          "title": "EXTRACT",
+          "description": "Entities and relations with the model"
+        },
+        "merge": {
+          "title": "MERGE",
+          "description": "Merged into the graph without duplicates"
+        }
+      },
+      "columns": {
+        "file": "File",
+        "progress": "Progress",
+        "contribution": "Graph contribution"
+      },
+      "stepStatus": {
+        "ready": "Ready",
+        "step1": "Step 1 of 4",
+        "step2": "Step 2 of 4",
+        "step3": "Step 3 of 4",
+        "pending": "Pending",
+        "error": "Error"
+      },
+      "learnedTitle": "What the graph learned",
+      "learnedEmpty": "Upload documents to see the top entities added to the graph here.",
+      "inGraph": "in graph",
+      "viewChangesInGraph": "View changes in graph",
+      "failedBannerTitle": "{{count}} failed document(s)",
+      "failedBannerBody": "Some files failed while reading or extracting. You can retry processing them.",
+      "retryFailedAction": "Retry failed",
+      "pipelineActiveTitle": "Indexing in progress",
+      "pipelineActiveBody": "The engine is extracting entities and relationships to add to the graph.",
+      "pipelineIdleTitle": "Pipeline ready",
+      "pipelineIdleBody": "All queued documents have finished processing. You can inspect pipeline status anytime."
+    },
+    "search": {
+      "placeholder": "Search entities in the graph…",
+      "phaseBanner": "Phase 1 preview: live graph entity search. Unified cross-space relation & excerpt search arrives in Phase 2.",
+      "matchingEntities": "Matching entities · {{count}}",
+      "popularEntities": "Popular graph entities",
+      "loading": "Searching…",
+      "empty": "No matching entities found."
+    },
+    "settings": {
+      "title": "Knowledge organization",
+      "subtitle": "Spaces, application preferences, and entity types recognized by the model.",
+      "spacesTitle": "Spaces",
+      "activeWorkspaceHint": "Active workspace connected to the server.",
+      "preferencesTitle": "Seshat preferences",
+      "preferencesSubtitle": "Language, appearance, and server tools.",
+      "entityTypesTitle": "Entity types",
+      "entityTypesSubtitle": "Semantic palette used to distinguish nodes across answers and the graph."
+    }
   }
 }
