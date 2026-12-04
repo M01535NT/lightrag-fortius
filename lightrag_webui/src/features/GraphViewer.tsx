@@ -25,6 +25,8 @@ import SeshatGraphInspector from '@/components/graph/SeshatGraphInspector'
 
 import { useSettingsStore } from '@/stores/settings'
 import { useGraphStore } from '@/stores/graph'
+import { useBackendState } from '@/stores/state'
+import { useSeshatWorkspaceStore } from '@/stores/seshatWorkspace'
 import useIsDarkMode from '@/hooks/useIsDarkMode'
 import { labelColorDarkTheme, labelColorLightTheme, edgeColorDarkTheme, EDGE_PERF_LIMIT } from '@/lib/constants'
 
@@ -152,6 +154,27 @@ const GraphViewer = () => {
   const enableEdgeEvents = useSettingsStore.use.enableEdgeEvents()
   const graphEdgeCount = useGraphStore.use.graphEdgeCount()
   const graphIsEmpty = useGraphStore.use.graphIsEmpty()
+  const health = useBackendState.use.health()
+  const graphDataVersion = useGraphStore.use.graphDataVersion()
+  const activeSpaceId = useSeshatWorkspaceStore.use.activeSpaceId()
+  const spaceEpoch = useSeshatWorkspaceStore.use.spaceEpoch()
+  const fetchGraphInsights = useSeshatWorkspaceStore.use.fetchGraphInsights()
+
+  // Trigger graph reload whenever the active space changes
+  useEffect(() => {
+    if (spaceEpoch > 0) {
+      useGraphStore.getState().setGraphDataFetchAttempted(false)
+      useGraphStore.getState().incrementGraphDataVersion()
+    }
+  }, [spaceEpoch])
+
+  // Fetch server-computed graph insights & duplicate candidates
+  useEffect(() => {
+    if (!health) return
+    const controller = new AbortController()
+    void fetchGraphInsights(controller.signal)
+    return () => controller.abort()
+  }, [health, activeSpaceId, graphDataVersion, fetchGraphInsights])
 
   // Edge events are disabled above EDGE_PERF_LIMIT regardless of the user
   // setting: the picking buffer renders edges to an extra frame buffer every

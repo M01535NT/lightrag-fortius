@@ -440,12 +440,23 @@ export const InvalidApiKeyError = 'Invalid API Key'
 export const RequireApiKeError = 'API Key required'
 
 // Axios instance
-const axiosInstance = axios.create({
+export const axiosInstance = axios.create({
   baseURL: backendBaseUrl,
   headers: {
     'Content-Type': 'application/json'
   }
 })
+
+let seshatSpaceHeaderProvider: (() => string | null) | null = null
+
+export const registerSeshatSpaceHeaderProvider = (provider: () => string | null) => {
+  seshatSpaceHeaderProvider = provider
+}
+
+const resolveActiveSeshatSpaceId = (): string | null => {
+  const spaceId = seshatSpaceHeaderProvider ? seshatSpaceHeaderProvider() : null
+  return spaceId && spaceId !== 'default' ? spaceId : null
+}
 
 // ========== Token Management ==========
 // Prevent multiple requests from triggering token refresh simultaneously
@@ -505,6 +516,11 @@ axiosInstance.interceptors.request.use((config) => {
   // Always include token if it exists, regardless of path
   if (token) {
     config.headers['Authorization'] = `Bearer ${token}`
+  }
+
+  const activeSpaceId = resolveActiveSeshatSpaceId()
+  if (activeSpaceId && !config.headers['X-Seshat-Space']) {
+    config.headers['X-Seshat-Space'] = activeSpaceId
   }
   return config
 })
@@ -836,6 +852,10 @@ function _buildStreamHeaders(): HeadersInit {
   };
   if (token) {
     headers['Authorization'] = `Bearer ${token}`;
+  }
+  const activeSpaceId = resolveActiveSeshatSpaceId();
+  if (activeSpaceId) {
+    headers['X-Seshat-Space'] = activeSpaceId;
   }
   return headers;
 }

@@ -1,10 +1,9 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { SearchIcon, XIcon } from 'lucide-react'
-import { getPopularLabels, queryData, searchLabels, type QueryDataResponse } from '@/api/lightrag'
+import { searchSeshat, type SeshatSearchResponse } from '@/api/seshat'
 import { useSettingsStore } from '@/stores/settings'
 import { useBackendState } from '@/stores/state'
-import { useGraphStore } from '@/stores/graph'
 import { useSeshatWorkspaceStore } from '@/stores/seshatWorkspace'
 import { getEntitySemanticStyle } from '@/lib/entitySemantics'
 import { cn } from '@/lib/utils'
@@ -30,12 +29,6 @@ interface ChunkHit {
   fileName: string
   space: string
   content: string
-}
-
-function basename(path?: string): string {
-  if (!path) return 'Documento'
-  const parts = path.split(/[\\/]/)
-  return parts[parts.length - 1] || path
 }
 
 function HighlightText({ text, query }: { text: string; query: string }) {
@@ -66,12 +59,13 @@ export default function SearchView() {
   const { t } = useTranslation()
   const health = useBackendState.use.health()
   const status = useBackendState.use.status()
-  const rawGraph = useGraphStore.use.rawGraph()
   const setCurrentTab = useSettingsStore.use.setCurrentTab()
   const setQueryLabel = useSettingsStore.use.setQueryLabel()
 
   const spaces = useSeshatWorkspaceStore.use.spaces()
+  const activeSpaceId = useSeshatWorkspaceStore.use.activeSpaceId()
   const activeSpace = useSeshatWorkspaceStore.use.activeSpace()
+  const spaceEpoch = useSeshatWorkspaceStore.use.spaceEpoch()
   const tags = useSeshatWorkspaceStore.use.tags()
   const setPendingAskPrompt = useSeshatWorkspaceStore.use.setPendingAskPrompt()
 
@@ -79,11 +73,13 @@ export default function SearchView() {
   const [activeTab, setActiveTab] = useState<SearchTab>('all')
   const [scopeAllSpaces, setScopeAllSpaces] = useState(true)
   const [selectedTagId, setSelectedTagId] = useState<string | null>(null)
-  const [labelHits, setLabelHits] = useState<string[]>([])
-  const [contextData, setContextData] = useState<QueryDataResponse | null>(null)
+  const [searchResult, setSearchResult] = useState<SeshatSearchResponse | null>(null)
   const [loading, setLoading] = useState(false)
 
-  const spaceName = status?.configuration?.workspace || activeSpace
+  const spaceName =
+    activeSpaceId === 'default'
+      ? status?.configuration?.workspace || activeSpace
+      : activeSpace
 
   useEffect(() => {
     if (!health) return
@@ -93,148 +89,65 @@ export default function SearchView() {
     const timer = setTimeout(async () => {
       setLoading(true)
       try {
-        const labelsPromise = trimmed
-          ? searchLabels(trimmed, 24)
-          : getPopularLabels(12)
-
-        const dataPromise =
-          trimmed.length >= 3
-            ? queryData(
-                {
-                  query: trimmed,
-                  mode: 'mix',
-                  only_need_context: true,
-                  top_k: 20,
-                  chunk_top_k: 10
-                },
-                controller.signal
-              ).catch(() => null)
-            : Promise.resolve(null)
-
-        const [labels, qData] = await Promise.all([labelsPromise, dataPromise])
+        const res = await searchSeshat(
+          {
+            q: trimmed,
+            space: scopeAllSpaces ? 'all' : activeSpaceId,
+            tag: selectedTagId ?? undefined,
+            kind: activeTab,
+            limit: 30
+          },
+          controller.signal
+        )
         if (!controller.signal.aborted) {
-          setLabelHits(labels)
-          setContextData(qData)
+          setSearchResult(res)
         }
       } catch {
         if (!controller.signal.aborted) {
-          setLabelHits([])
-          setContextData(null)
+          setSearchResult(null)
         }
       } finally {
         if (!controller.signal.aborted) setLoading(false)
       }
-    }, 220)
+    }, 200)
 
     return () => {
       controller.abort()
       clearTimeout(timer)
     }
-  }, [query, health])
+  }, [query, health, scopeAllSpaces, activeSpaceId, selectedTagId, activeTab, spaceEpoch])
 
   const { entities, relations, chunks, distinctCategories } = useMemo(() => {
-    const trimmed = query.trim().toLowerCase()
-    const entityMap = new Map<string, EntityHit>()
-
-    // 1. From /query/data entities
-    for (const ent of contextData?.data?.entities ?? []) {
-      if (!ent.entity_name) continue
-      entityMap.set(ent.entity_name, {
-        name: ent.entity_name,
-        entityType: ent.entity_type || 'concept',
-        relationCount: 0,
-        space: spaceName,
-        tags: []
-      })
-    }
-
-    // 2. From loaded rawGraph nodes
-    if (rawGraph) {
-      for (const node of rawGraph.nodes) {
-        const name = String(node.properties?.entity_id || node.labels?.[0] || node.id)
-        if (trimmed && !name.toLowerCase().includes(trimmed)) continue
-        const existing = entityMap.get(name)
-        entityMap.set(name, {
-          name,
-          entityType: String(node.properties?.entity_type || existing?.entityType || 'concept'),
-          relationCount: node.degree || existing?.relationCount || 0,
-          space: spaceName,
-          tags: existing?.tags ?? []
-        })
-      }
-    }
-
-    // 3. From /graph/label/search or popular labels
-    for (const label of labelHits) {
-      if (!entityMap.has(label)) {
-        entityMap.set(label, {
-          name: label,
-          entityType: 'concept',
-          relationCount: 0,
-          space: spaceName,
-          tags: []
-        })
-      }
-    }
-
-    // Relations from /query/data + rawGraph
-    const relList: RelationHit[] = []
-    const relSeen = new Set<string>()
-    for (const r of contextData?.data?.relationships ?? []) {
-      const key = `${r.src_id}->${r.tgt_id}`
-      if (relSeen.has(key)) continue
-      relSeen.add(key)
-      relList.push({
-        src: r.src_id,
-        rel: (r.keywords || '').split(',')[0]?.trim() || t('seshat.graph.connectedRelation'),
-        tgt: r.tgt_id,
-        space: spaceName
-      })
-    }
-    if (rawGraph && trimmed) {
-      for (const edge of rawGraph.edges) {
-        const srcNode = rawGraph.getNode(edge.source)
-        const tgtNode = rawGraph.getNode(edge.target)
-        const src = String(srcNode?.properties?.entity_id || edge.source)
-        const tgt = String(tgtNode?.properties?.entity_id || edge.target)
-        const kw = String(edge.properties?.keywords || edge.type || '')
-        if (
-          !src.toLowerCase().includes(trimmed) &&
-          !tgt.toLowerCase().includes(trimmed) &&
-          !kw.toLowerCase().includes(trimmed)
-        ) {
-          continue
-        }
-        const key = `${src}->${tgt}`
-        if (relSeen.has(key)) continue
-        relSeen.add(key)
-        relList.push({
-          src,
-          rel: kw.split(',')[0]?.trim() || t('seshat.graph.connectedRelation'),
-          tgt,
-          space: spaceName
-        })
-        if (relList.length >= 20) break
-      }
-    }
-
-    // Chunks from /query/data
-    const chunkList: ChunkHit[] = (contextData?.data?.chunks ?? []).map((c) => ({
-      fileName: basename(c.file_path),
-      space: spaceName,
-      content: c.content
+    const entityList: EntityHit[] = (searchResult?.entities ?? []).map((ent) => ({
+      name: ent.name,
+      entityType: ent.entity_type || 'concept',
+      relationCount: ent.relation_count || 0,
+      space: ent.space_name || spaceName,
+      tags: []
     }))
 
-    const entityList = Array.from(entityMap.values()).slice(0, 24)
+    const relList: RelationHit[] = (searchResult?.relations ?? []).map((r) => ({
+      src: r.source,
+      rel: r.keywords || t('seshat.graph.connectedRelation'),
+      tgt: r.target,
+      space: r.space_name || spaceName
+    }))
+
+    const chunkList: ChunkHit[] = (searchResult?.chunks ?? []).map((c) => ({
+      fileName: c.file_name || 'Documento',
+      space: c.space_name || spaceName,
+      content: c.snippet || ''
+    }))
+
     const cats = new Set(entityList.map((e) => getEntitySemanticStyle(e.entityType).category))
 
     return {
       entities: entityList,
-      relations: relList.slice(0, 20),
-      chunks: chunkList.slice(0, 20),
+      relations: relList,
+      chunks: chunkList,
       distinctCategories: cats.size
     }
-  }, [contextData, labelHits, rawGraph, query, spaceName, t])
+  }, [searchResult, spaceName, t])
 
   const totalCount = entities.length + relations.length + chunks.length
 

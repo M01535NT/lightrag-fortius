@@ -245,7 +245,7 @@ export default defineConfig(({ mode }) => {
     server: {
       proxy: env.VITE_API_PROXY === 'true' && env.VITE_API_ENDPOINTS ?
         Object.fromEntries(
-          env.VITE_API_ENDPOINTS.split(',').map(endpoint => [
+          Array.from(new Set([...env.VITE_API_ENDPOINTS.split(','), '/seshat/'])).map(endpoint => [
             devApiPrefix + endpoint,
             {
               target: env.VITE_BACKEND_URL || 'http://localhost:9621',

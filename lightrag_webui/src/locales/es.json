@@ -638,6 +638,13 @@
       "retryStarted": "Reprocesando documentos con error",
       "chunksUnit": "párrafos",
       "failedGeneric": "No se pudo leer el texto",
+      "tagsFilterLabel": "Etiquetas:",
+      "allTags": "Todas",
+      "tagAction": "Etiqueta",
+      "assignTagsTitle": "Asignar etiquetas",
+      "suggestTagsAction": "Sugerir etiquetas",
+      "tagsSuggestedApplied": "Etiquetas sugeridas aplicadas",
+      "noNewTagSuggestions": "No hay nuevas etiquetas sugeridas para este documento",
       "steps": {
         "read": {
           "title": "LEER",
@@ -714,7 +721,13 @@
       "mergeButton": "Fusionar duplicado",
       "mergeDialogTitle": "Fusionar entidad duplicada",
       "mergeDialogDescription": "Todas las relaciones y propiedades de \"{{entity}}\" se transferirán a la entidad destino.",
-      "mergeTargetPlaceholder": "Nombre exacto de la entidad destino"
+      "mergeTargetPlaceholder": "Nombre exacto de la entidad destino",
+      "insightsTitle": "Insights del grafo",
+      "insightsNodes": "Nodos",
+      "insightsComponents": "Componentes",
+      "insightsIsolated": "Aislados",
+      "duplicatesFoundTitle": "Posibles duplicados",
+      "similarityLabel": "similitud"
     },
     "search": {
       "placeholder": "Buscar entidades, relaciones o fragmentos…",

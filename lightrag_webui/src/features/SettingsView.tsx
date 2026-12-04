@@ -22,7 +22,7 @@ import {
   type SeshatEntityTypeDef,
   type SeshatTag
 } from '@/stores/seshatWorkspace'
-import { scanNewDocuments } from '@/api/lightrag'
+import { triggerSeshatReindex } from '@/api/seshat'
 import { backendBaseUrl } from '@/lib/constants'
 import { resolveEntityCategory, type SeshatEntityCategory } from '@/lib/entitySemantics'
 import { cn, errorMessage } from '@/lib/utils'
@@ -48,6 +48,8 @@ export default function SettingsView() {
   const activeSpace = useSeshatWorkspaceStore.use.activeSpace()
   const setActiveSpace = useSeshatWorkspaceStore.use.setActiveSpace()
   const addSpace = useSeshatWorkspaceStore.use.addSpace()
+  const deleteSpace = useSeshatWorkspaceStore.use.deleteSpace()
+  const graphInsights = useSeshatWorkspaceStore.use.graphInsights()
 
   const tags = useSeshatWorkspaceStore.use.tags()
   const addTag = useSeshatWorkspaceStore.use.addTag()
@@ -59,6 +61,7 @@ export default function SettingsView() {
   const entityTypes = useSeshatWorkspaceStore.use.entityTypes()
   const addEntityType = useSeshatWorkspaceStore.use.addEntityType()
   const updateEntityType = useSeshatWorkspaceStore.use.updateEntityType()
+  const deleteEntityType = useSeshatWorkspaceStore.use.deleteEntityType()
 
   const [statusOpen, setStatusOpen] = useState(false)
   const [reindexing, setReindexing] = useState(false)
@@ -87,6 +90,9 @@ export default function SettingsView() {
 
   // Detect any raw graph entity types not yet covered by defined entityTypes
   const suggestedNewTypes = useMemo(() => {
+    if (graphInsights?.suggested_entity_types?.length) {
+      return graphInsights.suggested_entity_types.slice(0, 3)
+    }
     if (!rawGraph) return [] as { name: string; count: number }[]
     const existingNames = new Set(entityTypes.map((et) => et.name.toLowerCase()))
     const counts = new Map<string, number>()
@@ -99,7 +105,7 @@ export default function SettingsView() {
       .map(([name, count]) => ({ name, count }))
       .sort((a, b) => b.count - a.count)
       .slice(0, 3)
-  }, [rawGraph, entityTypes])
+  }, [graphInsights, rawGraph, entityTypes])
 
   const openNewTagDialog = () => {
     setEditingTag(null)
@@ -115,14 +121,18 @@ export default function SettingsView() {
     setTagDialogOpen(true)
   }
 
-  const handleSaveTag = () => {
+  const handleSaveTag = async () => {
     if (!tagName.trim()) return
-    if (editingTag) {
-      updateTag(editingTag.id, tagName, tagColor)
-    } else {
-      addTag(tagName, tagColor)
+    try {
+      if (editingTag) {
+        await updateTag(editingTag.id, tagName, tagColor)
+      } else {
+        await addTag(tagName, tagColor)
+      }
+      setTagDialogOpen(false)
+    } catch (err) {
+      toast.error(errorMessage(err))
     }
-    setTagDialogOpen(false)
   }
 
   const openNewTypeDialog = () => {
@@ -143,20 +153,24 @@ export default function SettingsView() {
     setTypeDialogOpen(true)
   }
 
-  const handleSaveType = () => {
+  const handleSaveType = async () => {
     if (!typeName.trim()) return
-    if (editingType) {
-      updateEntityType(editingType.id, typeName, typeDescription, typeColor)
-    } else {
-      addEntityType(typeName, typeDescription, typeCategory, typeColor)
+    try {
+      if (editingType) {
+        await updateEntityType(editingType.id, typeName, typeDescription, typeColor)
+      } else {
+        await addEntityType(typeName, typeDescription, typeCategory, typeColor)
+      }
+      setTypeDialogOpen(false)
+    } catch (err) {
+      toast.error(errorMessage(err))
     }
-    setTypeDialogOpen(false)
   }
 
   const handleReindex = async () => {
     setReindexing(true)
     try {
-      const res = await scanNewDocuments()
+      const res = await triggerSeshatReindex(false)
       toast.success(res.message || t('seshat.settings.reindexStarted'))
       setCurrentTab('documents')
     } catch (err) {
@@ -205,10 +219,17 @@ export default function SettingsView() {
                   ? backendWorkspaceName
                   : space.name
               return (
-                <button
+                <div
                   key={space.id}
-                  type="button"
                   onClick={() => setActiveSpace(space.id)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault()
+                      setActiveSpace(space.id)
+                    }
+                  }}
                   className={cn(
                     'seshat-card cursor-pointer rounded-2xl p-4 text-left transition-all',
                     isActive
@@ -220,11 +241,25 @@ export default function SettingsView() {
                     <span className="truncate font-semibold text-foreground">
                       {displayName}
                     </span>
-                    {isActive && (
-                      <span className="bg-accent text-accent-foreground shrink-0 rounded-md px-2 py-0.5 text-[11px] font-medium">
-                        {t('seshat.header.currentBadge')}
-                      </span>
-                    )}
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {isActive && (
+                        <span className="bg-accent text-accent-foreground rounded-md px-2 py-0.5 text-[11px] font-medium">
+                          {t('seshat.header.currentBadge')}
+                        </span>
+                      )}
+                      {!space.isBackendDefault && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            void deleteSpace(space.id).catch((err) => toast.error(errorMessage(err)))
+                          }}
+                          className="text-muted-foreground hover:text-destructive cursor-pointer rounded px-1.5 py-0.5 text-[11px]"
+                        >
+                          {t('documentPanel.deleteDocuments.button')}
+                        </button>
+                      )}
+                    </div>
                   </div>
                   <p className="mt-1.5 text-xs text-muted-foreground tabular-nums">
                     {isActive
@@ -234,7 +269,7 @@ export default function SettingsView() {
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {t('seshat.settings.accessLabel')}: {space.access}
                   </p>
-                </button>
+                </div>
               )
             })}
           </div>
@@ -291,7 +326,9 @@ export default function SettingsView() {
                         <Button
                           variant="outline"
                           size="sm"
-                          onClick={() => deleteTag(tag.id)}
+                          onClick={() => {
+                            void deleteTag(tag.id).catch((err) => toast.error(errorMessage(err)))
+                          }}
                         >
                           {t('documentPanel.deleteDocuments.button')}
                         </Button>
@@ -305,7 +342,11 @@ export default function SettingsView() {
             <label className="bg-[var(--surface-well)] flex cursor-pointer items-center gap-2.5 rounded-xl px-3.5 py-2.5 text-xs font-medium text-foreground select-none">
               <Checkbox
                 checked={autoSuggestTags}
-                onCheckedChange={(checked) => setAutoSuggestTags(checked === true)}
+                onCheckedChange={(checked) => {
+                  void setAutoSuggestTags(checked === true).catch((err) =>
+                    toast.error(errorMessage(err))
+                  )
+                }}
               />
               <span>{t('seshat.settings.autoSuggestTags')}</span>
             </label>
@@ -346,13 +387,28 @@ export default function SettingsView() {
                       )}
                     </div>
                   </div>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => openEditTypeDialog(et)}
-                  >
-                    {t('seshat.graph.editButton')}
-                  </Button>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => openEditTypeDialog(et)}
+                    >
+                      {t('seshat.graph.editButton')}
+                    </Button>
+                    {entityTypes.length > 1 && (
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          void deleteEntityType(et.id).catch((err) =>
+                            toast.error(errorMessage(err))
+                          )
+                        }}
+                      >
+                        {t('documentPanel.deleteDocuments.button')}
+                      </Button>
+                    )}
+                  </div>
                 </div>
               ))}
             </div>
@@ -366,16 +422,20 @@ export default function SettingsView() {
                 <div className="flex items-center gap-2">
                   <Button
                     size="sm"
-                    onClick={() => {
-                      for (const s of suggestedNewTypes) {
-                        addEntityType(
-                          s.name,
-                          '',
-                          resolveEntityCategory(s.name),
-                          '#3b4be8'
-                        )
+                    onClick={async () => {
+                      try {
+                        for (const s of suggestedNewTypes) {
+                          await addEntityType(
+                            s.name,
+                            '',
+                            resolveEntityCategory(s.name),
+                            '#3b4be8'
+                          )
+                        }
+                        toast.success(t('seshat.settings.suggestedTypesAdded'))
+                      } catch (err) {
+                        toast.error(errorMessage(err))
                       }
-                      toast.success(t('seshat.settings.suggestedTypesAdded'))
                     }}
                   >
                     {t('seshat.settings.addSuggestedAll')}
@@ -528,9 +588,13 @@ export default function SettingsView() {
             </Button>
             <Button
               disabled={!newSpaceName.trim()}
-              onClick={() => {
-                addSpace(newSpaceName, newSpaceAccess)
-                setSpaceDialogOpen(false)
+              onClick={async () => {
+                try {
+                  await addSpace(newSpaceName, newSpaceAccess)
+                  setSpaceDialogOpen(false)
+                } catch (err) {
+                  toast.error(errorMessage(err))
+                }
               }}
             >
               {t('common.save')}

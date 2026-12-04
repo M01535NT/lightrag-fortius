@@ -3,6 +3,7 @@ import ThemeProvider from '@/components/ThemeProvider'
 import TabVisibilityProvider from '@/contexts/TabVisibilityProvider'
 import { entryHomeHref } from '@/lib/pathPrefix'
 import { useBackendState, useAuthStore } from '@/stores/state'
+import { useSeshatWorkspaceStore } from '@/stores/seshatWorkspace'
 import { useSettingsStore, type Tab } from '@/stores/settings'
 import { getAuthStatus } from '@/api/lightrag'
 import {
@@ -29,6 +30,7 @@ import { webuiAuthMode } from '@/lib/webuiAuthMode'
 
 function App() {
   const enableHealthCheck = useSettingsStore.use.enableHealthCheck()
+  const health = useBackendState.use.health()
   const currentTab = useSettingsStore.use.currentTab()
   const setCurrentTab = useSettingsStore.use.setCurrentTab()
   const [initializing, setInitializing] = useState(true)
@@ -87,6 +89,12 @@ function App() {
       useBackendState.getState().clearHealthCheckTimer()
     }
   }, [enableHealthCheck, pageRestoreGeneration])
+
+  useEffect(() => {
+    if (health) {
+      useSeshatWorkspaceStore.getState().bootstrapFromServer()
+    }
+  }, [health, identityEpoch])
 
   // Version check - independent and executed only once
   useEffect(() => {

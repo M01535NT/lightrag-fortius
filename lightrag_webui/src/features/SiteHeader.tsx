@@ -11,7 +11,7 @@ import { useSeshatWorkspaceStore } from '@/stores/seshatWorkspace'
 import { navigationService } from '@/services/navigation'
 import { cn } from '@/lib/utils'
 import { useTranslation } from 'react-i18next'
-import { ChevronDownIcon, LogOutIcon, SearchIcon } from 'lucide-react'
+import { ChevronDownIcon, LogOutIcon, SearchIcon, SettingsIcon } from 'lucide-react'
 
 interface NavPillProps {
   value: string
@@ -25,7 +25,7 @@ function NavPill({ value, currentTab, children }: NavPillProps) {
     <TabsTrigger
       value={value}
       className={cn(
-        'cursor-pointer rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all duration-150',
+        'shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-2 py-1 text-xs font-medium transition-all duration-150 sm:px-3.5 sm:py-1.5 sm:text-sm',
         active
           ? '!bg-[var(--ink-pill)] !text-[var(--ink-pill-foreground)] shadow-xs'
           : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'
@@ -44,21 +44,28 @@ export default function SiteHeader() {
   const health = useBackendState.use.health()
   const pipelineActive = useBackendState.use.pipelineActive()
   const status = useBackendState.use.status()
+  const spaces = useSeshatWorkspaceStore.use.spaces()
+  const activeSpaceId = useSeshatWorkspaceStore.use.activeSpaceId()
   const activeSpace = useSeshatWorkspaceStore.use.activeSpace()
+  const setActiveSpace = useSeshatWorkspaceStore.use.setActiveSpace()
 
   const [spaceOpen, setSpaceOpen] = useState(false)
   const [statusDialogOpen, setStatusDialogOpen] = useState(false)
 
-  const workspaceName = status?.configuration?.workspace || activeSpace
+  const activeSpaceObj = spaces.find((s) => s.id === activeSpaceId)
+  const workspaceName =
+    activeSpaceId === 'default'
+      ? status?.configuration?.workspace || activeSpaceObj?.name || activeSpace
+      : activeSpaceObj?.name || activeSpace
 
   const handleLogout = () => {
     navigationService.navigateToUnauthenticated()
   }
 
   return (
-    <header className="border-border bg-card/95 sticky top-0 z-40 flex h-14 w-full shrink-0 items-center justify-between gap-4 border-b px-5 backdrop-blur-sm">
+    <header className="border-border bg-card/95 sticky top-0 z-40 flex h-14 w-full shrink-0 items-center justify-between gap-2 border-b px-3 backdrop-blur-sm sm:gap-4 sm:px-5">
       {/* Left: Brand + Space selector + Navigation */}
-      <div className="flex min-w-0 items-center gap-2.5 lg:gap-4">
+      <div className="flex min-w-0 flex-1 items-center gap-2 lg:gap-4">
         <a
           href={entryHomeHref(window.location.pathname)}
           className="flex shrink-0 items-center rounded-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
@@ -81,11 +88,37 @@ export default function SiteHeader() {
             <div className="px-2 py-1.5 text-[11px] font-medium tracking-wider text-muted-foreground uppercase">
               {t('seshat.header.activeSpace')}
             </div>
-            <div className="bg-[var(--surface-well)] flex items-center justify-between rounded-lg px-2.5 py-2 text-sm font-medium">
-              <span className="truncate">{workspaceName}</span>
-              <span className="bg-accent text-accent-foreground rounded px-1.5 py-0.5 text-[11px]">
-                {t('seshat.header.currentBadge')}
-              </span>
+            <div className="max-h-56 space-y-1 overflow-y-auto">
+              {spaces.map((sp) => {
+                const isCurrent = sp.id === activeSpaceId
+                const label =
+                  sp.isBackendDefault && status?.configuration?.workspace
+                    ? status.configuration.workspace
+                    : sp.name
+                return (
+                  <button
+                    key={sp.id}
+                    type="button"
+                    onClick={() => {
+                      setActiveSpace(sp.id)
+                      setSpaceOpen(false)
+                    }}
+                    className={cn(
+                      'flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                      isCurrent
+                        ? 'bg-[var(--surface-well)] font-medium text-foreground'
+                        : 'hover:bg-secondary text-muted-foreground hover:text-foreground'
+                    )}
+                  >
+                    <span className="truncate">{label}</span>
+                    {isCurrent && (
+                      <span className="bg-accent text-accent-foreground shrink-0 rounded px-1.5 py-0.5 text-[11px]">
+                        {t('seshat.header.currentBadge')}
+                      </span>
+                    )}
+                  </button>
+                )
+              })}
             </div>
             <div className="border-border mt-2 border-t pt-2">
               <button
@@ -102,7 +135,7 @@ export default function SiteHeader() {
           </PopoverContent>
         </Popover>
 
-        <TabsList className="h-auto bg-transparent p-0 gap-1">
+        <TabsList className="h-auto min-w-0 max-w-full flex-nowrap justify-start gap-0.5 overflow-x-auto bg-transparent p-0 sm:gap-1">
           <NavPill value="retrieval" currentTab={currentTab}>
             {t('seshat.nav.ask')}
           </NavPill>
@@ -119,7 +152,7 @@ export default function SiteHeader() {
       </div>
 
       {/* Right: Quick search trigger (when useful), Index status, Settings */}
-      <div className="flex shrink-0 items-center gap-3">
+      <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
         {currentTab === 'knowledge-graph' && (
           <button
             type="button"
@@ -162,14 +195,16 @@ export default function SiteHeader() {
         <button
           type="button"
           onClick={() => setCurrentTab('settings')}
+          aria-label={t('seshat.nav.settings')}
           className={cn(
-            'cursor-pointer rounded-lg px-3.5 py-1.5 text-sm font-medium transition-all duration-150',
+            'inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium transition-all duration-150 sm:px-3.5 sm:text-sm',
             currentTab === 'settings'
               ? 'bg-[var(--ink-pill)] text-[var(--ink-pill-foreground)] shadow-xs'
               : 'text-muted-foreground hover:bg-secondary/70 hover:text-foreground'
           )}
         >
-          {t('seshat.nav.settings')}
+          <SettingsIcon className="size-4 sm:hidden" />
+          <span className="hidden sm:inline">{t('seshat.nav.settings')}</span>
         </button>
 
         {!isGuestMode && (

@@ -638,6 +638,13 @@
       "retryStarted": "Reprocessing failed documents",
       "chunksUnit": "chunks",
       "failedGeneric": "Could not extract text",
+      "tagsFilterLabel": "Tags:",
+      "allTags": "All",
+      "tagAction": "Tag",
+      "assignTagsTitle": "Assign tags",
+      "suggestTagsAction": "Suggest tags",
+      "tagsSuggestedApplied": "Suggested tags applied",
+      "noNewTagSuggestions": "No new tag suggestions for this document",
       "steps": {
         "read": {
           "title": "READ",
@@ -714,7 +721,13 @@
       "mergeButton": "Merge duplicate",
       "mergeDialogTitle": "Merge duplicate entity",
       "mergeDialogDescription": "All relationships and properties from \"{{entity}}\" will be transferred into the target entity.",
-      "mergeTargetPlaceholder": "Exact name of the target entity"
+      "mergeTargetPlaceholder": "Exact name of the target entity",
+      "insightsTitle": "Graph insights",
+      "insightsNodes": "Nodes",
+      "insightsComponents": "Components",
+      "insightsIsolated": "Isolated",
+      "duplicatesFoundTitle": "Potential duplicates",
+      "similarityLabel": "similarity"
     },
     "search": {
       "placeholder": "Search entities, relationships, or excerpts…",

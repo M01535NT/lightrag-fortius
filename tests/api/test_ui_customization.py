@@ -1222,7 +1222,7 @@ class TestChromeTranslationCoverage:
             ("zh-CN", "zh"),
             ("zh-HK", "zh-TW"),  # traditional script/regions → the shipped variant
             ("zh-Hant", "zh-TW"),
-            ("es", None),  # valid BCP 47, no WebUI translation
+            ("pt", None),  # valid BCP 47, no WebUI translation
             ("", None),
         ],
     )
@@ -1231,9 +1231,9 @@ class TestChromeTranslationCoverage:
 
     def test_only_the_untranslated_locales_are_named(self):
         assert locales_without_chrome_translation(
-            ["en", "es", "zh-TW", "he", "de"]
-        ) == ["es", "he"]
-        assert locales_without_chrome_translation(["en", "fr"]) == []
+            ["en", "pt", "zh-TW", "he", "de"]
+        ) == ["he", "pt"]
+        assert locales_without_chrome_translation(["en", "fr", "es"]) == []
 
     def test_startup_warns_about_a_bundle_the_chrome_cannot_follow(
         self, tmp_path, monkeypatch
@@ -1243,10 +1243,10 @@ class TestChromeTranslationCoverage:
         _stage_frontend(tmp_path)
         bundle = make_bundle(tmp_path)
         manifest = json.loads((bundle / "manifest.json").read_text())
-        # A Spanish-only bundle: perfectly valid, but the WebUI ships no
-        # Spanish interface, so its controls cannot follow the content.
-        manifest["locales"]["es"] = manifest["locales"].pop("zh")
-        manifest["default_locale"] = "es"
+        # A Portuguese-only bundle: perfectly valid, but the WebUI ships no
+        # Portuguese interface, so its controls cannot follow the content.
+        manifest["locales"]["pt"] = manifest["locales"].pop("zh")
+        manifest["default_locale"] = "pt"
         manifest["fallbacks"] = {}
         (bundle / "manifest.json").write_text(json.dumps(manifest), "utf-8")
         monkeypatch.setenv("UI_TEMPLATES_DIR", str(bundle))
@@ -1273,7 +1273,7 @@ class TestChromeTranslationCoverage:
         ]
         assert any("no interface translation" in message for message in warnings)
         # It names the offending locale, not merely that something is off.
-        assert any("'es'" in message for message in warnings)
+        assert any("'pt'" in message for message in warnings)
 
     def test_a_fully_translatable_bundle_warns_about_nothing(
         self, tmp_path, monkeypatch

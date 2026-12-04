@@ -75,6 +75,9 @@ from lightrag.api.routers.query_routes import create_query_routes
 from lightrag.api.routers.graph_routes import create_graph_routes
 from lightrag.api.routers.ollama_api import OllamaAPI
 from lightrag.api.routers.ui_customization_routes import create_ui_customization_routes
+from lightrag.api.routers.seshat_routes import create_seshat_routes
+from lightrag.api.seshat_store import SeshatStore
+from lightrag.api.seshat_workspaces import SeshatSpaceMiddleware, SeshatWorkspaceRegistry
 from lightrag.api.ui_customization import (
     WEBUI_CHROME_LOCALES,
     locales_without_chrome_translation,
@@ -1716,7 +1719,10 @@ def create_app(args):
     api_key = os.getenv("LIGHTRAG_API_KEY") or args.key
 
     # Initialize document manager with workspace support for data isolation
-    doc_manager = DocumentManager(args.input_dir, workspace=args.workspace)
+    default_doc_manager = DocumentManager(args.input_dir, workspace=args.workspace)
+    seshat_store = SeshatStore(
+        working_dir=args.working_dir, default_workspace=args.workspace or ""
+    )
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -1727,19 +1733,25 @@ def create_app(args):
         try:
             # Initialize database connections
             # Note: initialize_storages() now auto-initializes pipeline_status for rag.workspace
-            await rag.initialize_storages()
+            await default_rag.initialize_storages()
 
             # Data migration regardless of storage implementation
-            await rag.check_and_migrate_data()
+            await default_rag.check_and_migrate_data()
+
+            # Load Seshat organization metadata and push configured entity types into default_rag
+            await seshat_store.load()
+            seshat_registry.apply_entity_types_to_rag(
+                default_rag, seshat_store.get_entity_types()
+            )
 
             # Admission control needs a doc_status backend that can count
             # strictly (LR2 §9.1). Probe once here so an unsupported backend
             # fails at startup instead of turning every upload into a 503.
-            if getattr(rag, "max_pending_documents", 0) > 0:
+            if getattr(default_rag, "max_pending_documents", 0) > 0:
                 from lightrag.utils_pipeline import count_active_documents
 
                 try:
-                    active_now = await count_active_documents(rag.doc_status)
+                    active_now = await count_active_documents(default_rag.doc_status)
                 except Exception as admission_probe_error:
                     raise RuntimeError(
                         "MAX_PENDING_DOCUMENTS is set but the configured "
@@ -1748,7 +1760,7 @@ def create_app(args):
                     ) from admission_probe_error
                 logger.info(
                     f"Admission control enabled: capacity "
-                    f"{rag.max_pending_documents}, {active_now} document(s) "
+                    f"{default_rag.max_pending_documents}, {active_now} document(s) "
                     "currently active"
                 )
 
@@ -1765,8 +1777,11 @@ def create_app(args):
                 app.state.background_tasks
             )
 
+            # Clean up secondary Seshat spaces before finalizing the default instance
+            await seshat_registry.finalize_secondary()
+
             # Clean up database connections
-            await rag.finalize_storages()
+            await default_rag.finalize_storages()
 
             if "LIGHTRAG_GUNICORN_MODE" not in os.environ:
                 # Only perform cleanup in Uvicorn single-process mode
@@ -1937,6 +1952,7 @@ def create_app(args):
     # An empty list is a fail-closed (no-origin) config, which also gets no
     # credentials header.
     allow_credentials = bool(cors_origins) and "*" not in cors_origins
+    app.add_middleware(SeshatSpaceMiddleware)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=cors_origins,
@@ -1944,8 +1960,9 @@ def create_app(args):
         allow_methods=["*"],
         allow_headers=["*"],
         expose_headers=[
-            "X-New-Token"
-        ],  # Expose token renewal header for cross-origin requests
+            "X-New-Token",
+            "X-Seshat-Space-Fallback",
+        ],  # Expose token renewal and space fallback headers for cross-origin requests
     )
 
     # Create combined auth dependency for all endpoints
@@ -2677,12 +2694,14 @@ def create_app(args):
         for spec in ROLES
     }
 
-    # Initialize RAG with unified configuration
-    try:
-        rag = LightRAG(
+    def _create_doc_manager(workspace_name: str) -> DocumentManager:
+        return DocumentManager(args.input_dir, workspace=workspace_name)
+
+    def _create_rag(workspace_name: str) -> LightRAG:
+        instance = LightRAG(
             **({"chunking_func": selected_chunker} if selected_chunker else {}),
             working_dir=args.working_dir,
-            workspace=args.workspace,
+            workspace=workspace_name,
             llm_model_func=create_llm_model_func(args.llm_binding),
             llm_model_name=args.llm_model,
             llm_model_max_async=args.max_async,
@@ -2718,7 +2737,7 @@ def create_app(args):
             pipeline_require_strict_storage_reads=args.pipeline_require_strict_storage_reads,
             max_pending_documents=args.max_pending_documents,
             max_graph_nodes=args.max_graph_nodes,
-            addon_params=addon_params,
+            addon_params=dict(addon_params),
             ollama_server_infos=ollama_server_infos,
             role_llm_configs={
                 spec.name: RoleLLMConfig(
@@ -2746,18 +2765,33 @@ def create_app(args):
                 for spec in ROLES
             },
         )
+        instance.register_role_llm_builder(
+            lambda role, meta: (
+                create_role_llm_func(role, meta),
+                create_role_llm_model_kwargs(role, meta),
+            )
+        )
+        return instance
+
+    # Initialize RAG with unified configuration
+    try:
+        default_rag = _create_rag(args.workspace)
     except Exception as e:
         logger.error(f"Failed to initialize LightRAG: {e}")
         raise
 
-    _log_role_provider_options(rag)
+    _log_role_provider_options(default_rag)
 
-    rag.register_role_llm_builder(
-        lambda role, meta: (
-            create_role_llm_func(role, meta),
-            create_role_llm_model_kwargs(role, meta),
-        )
+    seshat_registry = SeshatWorkspaceRegistry(
+        store=seshat_store,
+        default_rag=default_rag,
+        default_doc_manager=default_doc_manager,
+        rag_factory=_create_rag,
+        doc_manager_factory=_create_doc_manager,
     )
+    app.state.seshat_registry = seshat_registry
+    app.state.seshat_store = seshat_store
+    rag, doc_manager = seshat_registry.make_proxies()
 
     # Add routes
     # root_path is set on the app for reverse proxy support;
@@ -2765,6 +2799,7 @@ def create_app(args):
     app.include_router(create_document_routes(rag, doc_manager, api_key))
     app.include_router(create_query_routes(rag, api_key, args.top_k))
     app.include_router(create_graph_routes(rag, api_key))
+    app.include_router(create_seshat_routes(seshat_registry, api_key))
     # Public read-only customization surface — registered unconditionally:
     # without a bundle it answers 200 {"customized": false, ...}.
     app.include_router(

@@ -29,6 +29,7 @@ import {
   DialogTitle,
   DialogTrigger
 } from '@/components/ui/Dialog'
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/Popover'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/Tooltip'
 
 import {
@@ -44,9 +45,10 @@ import {
 import { errorMessage } from '@/lib/utils'
 import { toast } from 'sonner'
 import { useBackendState } from '@/stores/state'
+import { useSeshatWorkspaceStore } from '@/stores/seshatWorkspace'
 import { copyToClipboard } from '@/utils/clipboard'
 
-import { RefreshCwIcon, ActivityIcon, ArrowUpIcon, ArrowDownIcon, RotateCcwIcon, CheckSquareIcon, XIcon, AlertTriangle, Info, CopyIcon } from 'lucide-react'
+import { RefreshCwIcon, ActivityIcon, ArrowUpIcon, ArrowDownIcon, RotateCcwIcon, CheckSquareIcon, XIcon, AlertTriangle, Info, CopyIcon, TagIcon, SparklesIcon } from 'lucide-react'
 import PipelineStatusDialog from '@/components/documents/PipelineStatusDialog'
 import {
   getStatusRequestFilters,
@@ -701,16 +703,35 @@ export default function DocumentManager() {
     }
   }, [])
 
-  // The current page is rendered exactly as received: status filtering, sorting
-  // and pagination are all resolved by the backend query, so re-doing any of
-  // them here could only disagree with the pagination the user sees.
+  const activeSpaceId = useSeshatWorkspaceStore.use.activeSpaceId()
+  const spaceEpoch = useSeshatWorkspaceStore.use.spaceEpoch()
+  const seshatTags = useSeshatWorkspaceStore.use.tags()
+  const docTags = useSeshatWorkspaceStore.use.docTags()
+  const autoSuggestTags = useSeshatWorkspaceStore.use.autoSuggestTags()
+  const setDocumentTags = useSeshatWorkspaceStore.use.setDocumentTags()
+  const suggestTagsForDocument = useSeshatWorkspaceStore.use.suggestTagsForDocument()
+  const addTag = useSeshatWorkspaceStore.use.addTag()
+  const [docTagFilterId, setDocTagFilterId] = useState<string | null>(null)
+  const [suggestingDocId, setSuggestingDocId] = useState<string | null>(null)
+
+  const spaceDocTags = useMemo(
+    () => docTags[activeSpaceId] ?? {},
+    [docTags, activeSpaceId]
+  )
+
   const filteredAndSortedDocs = useMemo(
     () =>
-      currentPageDocs.map(doc => ({
-        ...doc,
-        status: doc.status as DocStatus
-      })) as DocStatusWithStatus[],
-    [currentPageDocs]
+      currentPageDocs
+        .filter((doc) => {
+          if (!docTagFilterId) return true
+          const assigned = spaceDocTags[doc.id] ?? []
+          return assigned.includes(docTagFilterId)
+        })
+        .map(doc => ({
+          ...doc,
+          status: doc.status as DocStatus
+        })) as DocStatusWithStatus[],
+    [currentPageDocs, docTagFilterId, spaceDocTags]
   );
 
   // Calculate current page selection state (after filteredAndSortedDocs is defined)
@@ -1640,6 +1661,7 @@ export default function DocumentManager() {
     sortField,
     sortDirection,
     pageRestoreGeneration,
+    spaceEpoch,
     fetchPaginatedDocuments
   ]);
 
@@ -1793,6 +1815,49 @@ export default function DocumentManager() {
             </div>
           </div>
 
+          {seshatTags.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs">
+              <span className="text-muted-foreground inline-flex items-center gap-1 font-medium">
+                <TagIcon className="size-3.5" />
+                {t('seshat.docs.tagsFilterLabel')}
+              </span>
+              <button
+                type="button"
+                onClick={() => setDocTagFilterId(null)}
+                className={cn(
+                  'cursor-pointer rounded-full border px-2.5 py-0.5 font-medium transition-colors',
+                  docTagFilterId === null
+                    ? 'border-[var(--brand-cobalt-border)] bg-accent text-accent-foreground'
+                    : 'border-border bg-card text-muted-foreground hover:text-foreground'
+                )}
+              >
+                {t('seshat.docs.allTags')}
+              </button>
+              {seshatTags.map((tag) => {
+                const active = docTagFilterId === tag.id
+                return (
+                  <button
+                    key={tag.id}
+                    type="button"
+                    onClick={() => setDocTagFilterId(active ? null : tag.id)}
+                    className={cn(
+                      'inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-0.5 font-medium transition-colors',
+                      active
+                        ? 'border-[var(--brand-cobalt-border)] bg-accent text-accent-foreground'
+                        : 'border-border bg-card text-foreground hover:bg-secondary/60'
+                    )}
+                  >
+                    <span
+                      className="size-2 rounded-full"
+                      style={{ backgroundColor: tag.color }}
+                    />
+                    <span>{tag.name}</span>
+                  </button>
+                )
+              })}
+            </div>
+          )}
+
           {/* Documents table card */}
           <div className="seshat-card overflow-hidden rounded-2xl" ref={cardContentRef}>
             {!hasLoadedDocuments && initialLoadError === null ? (
@@ -1881,6 +1946,112 @@ export default function DocumentManager() {
                                 <span>{doc.chunks_count} {t('seshat.docs.chunksUnit')}</span>
                               )}
                               {showFileName && <span className="font-mono">{doc.id}</span>}
+                            </div>
+                            <div className="mt-1.5 flex flex-wrap items-center gap-1">
+                              {(spaceDocTags[doc.id] ?? []).map((tid) => {
+                                const tagObj = seshatTags.find((tg) => tg.id === tid)
+                                if (!tagObj) return null
+                                return (
+                                  <span
+                                    key={tid}
+                                    className="border-border bg-[var(--surface-well)] inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-medium text-foreground"
+                                  >
+                                    <span
+                                      className="size-1.5 rounded-full"
+                                      style={{ backgroundColor: tagObj.color }}
+                                    />
+                                    <span>{tagObj.name}</span>
+                                  </span>
+                                )
+                              })}
+                              <Popover>
+                                <PopoverTrigger asChild>
+                                  <button
+                                    type="button"
+                                    className="border-border text-muted-foreground hover:text-foreground hover:bg-secondary cursor-pointer rounded-full border border-dashed px-1.5 py-0.5 text-[10px] font-medium transition-colors"
+                                  >
+                                    + {t('seshat.docs.tagAction')}
+                                  </button>
+                                </PopoverTrigger>
+                                <PopoverContent align="start" className="w-56 p-2.5 space-y-2">
+                                  <div className="text-muted-foreground text-[11px] font-medium">
+                                    {t('seshat.docs.assignTagsTitle')}
+                                  </div>
+                                  {seshatTags.length === 0 ? (
+                                    <p className="text-muted-foreground text-xs">
+                                      {t('seshat.graph.noTagsHint')}
+                                    </p>
+                                  ) : (
+                                    <div className="max-h-40 space-y-1 overflow-y-auto">
+                                      {seshatTags.map((tg) => {
+                                        const currentIds = spaceDocTags[doc.id] ?? []
+                                        const checked = currentIds.includes(tg.id)
+                                        return (
+                                          <label
+                                            key={tg.id}
+                                            className="hover:bg-secondary flex cursor-pointer items-center gap-2 rounded-md px-1.5 py-1 text-xs"
+                                          >
+                                            <Checkbox
+                                              checked={checked}
+                                              onCheckedChange={(val) => {
+                                                const next = val === true
+                                                  ? [...currentIds, tg.id]
+                                                  : currentIds.filter((x) => x !== tg.id)
+                                                void setDocumentTags(doc.id, next).catch((err) =>
+                                                  toast.error(errorMessage(err))
+                                                )
+                                              }}
+                                            />
+                                            <span
+                                              className="size-2 rounded-full"
+                                              style={{ backgroundColor: tg.color }}
+                                            />
+                                            <span className="truncate">{tg.name}</span>
+                                          </label>
+                                        )
+                                      })}
+                                    </div>
+                                  )}
+                                  {autoSuggestTags && (
+                                    <button
+                                      type="button"
+                                      disabled={suggestingDocId === doc.id}
+                                      onClick={async () => {
+                                        setSuggestingDocId(doc.id)
+                                        try {
+                                          const sug = await suggestTagsForDocument(
+                                            doc.id,
+                                            doc.file_path ?? undefined,
+                                            doc.content_summary ?? undefined
+                                          )
+                                          const currentIds = spaceDocTags[doc.id] ?? []
+                                          const merged = Array.from(
+                                            new Set([...currentIds, ...sug.matched_tag_ids])
+                                          )
+                                          if (merged.length === currentIds.length && sug.suggested_new_tags.length > 0) {
+                                            const created = await addTag(sug.suggested_new_tags[0])
+                                            if (created) merged.push(created.id)
+                                          }
+                                          if (merged.length > currentIds.length) {
+                                            await setDocumentTags(doc.id, merged)
+                                            toast.success(t('seshat.docs.tagsSuggestedApplied'))
+                                          } else {
+                                            toast.info(t('seshat.docs.noNewTagSuggestions'))
+                                          }
+                                        } catch (err) {
+                                          toast.error(errorMessage(err))
+                                        } finally {
+                                          setSuggestingDocId(null)
+                                        }
+                                      }}
+                                      className="border-border bg-[var(--surface-well)] hover:bg-secondary flex w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border px-2 py-1 text-[11px] font-medium text-foreground disabled:opacity-50"
+                                    >
+                                      <SparklesIcon className="size-3" />
+                                      {t('seshat.docs.suggestTagsAction')}
+                                    </button>
+                                  )}
+                                </PopoverContent>
+                              </Popover>
                             </div>
                           </TableCell>
                           <TableCell>

@@ -23,6 +23,7 @@ export default function SeshatGraphSidebar() {
   const hiddenCategories = useSeshatWorkspaceStore.use.hiddenCategories()
   const toggleCategory = useSeshatWorkspaceStore.use.toggleCategory()
   const tags = useSeshatWorkspaceStore.use.tags()
+  const graphInsights = useSeshatWorkspaceStore.use.graphInsights()
   const selectedTagFilter = useSeshatWorkspaceStore.use.selectedTagFilter()
   const setSelectedTagFilter = useSeshatWorkspaceStore.use.setSelectedTagFilter()
   const selectedDocumentFilter = useSeshatWorkspaceStore.use.selectedDocumentFilter()
@@ -47,13 +48,16 @@ export default function SeshatGraphSidebar() {
         }
       }
     }
-    const dups = nodes.length > 0 ? findPotentialDuplicateNodes(nodes).pairs.length : 0
+    const localDups = nodes.length > 0 ? findPotentialDuplicateNodes(nodes).pairs.length : 0
+    const dups = Array.isArray(graphInsights?.duplicate_candidates)
+      ? graphInsights.duplicate_candidates.length
+      : localDups
     return {
       categoryCounts: counts,
       docOptions: Array.from(docs).sort(),
       duplicatePairCount: dups
     }
-  }, [rawGraph])
+  }, [rawGraph, graphInsights])
 
   return (
     <aside className="border-border bg-card flex h-full flex-col justify-between overflow-y-auto border-r p-4">
