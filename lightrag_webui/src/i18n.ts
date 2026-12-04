@@ -18,6 +18,7 @@ import uk from './locales/uk.json'
 import ko from './locales/ko.json'
 import vi from './locales/vi.json'
 import id from './locales/id.json'
+import es from './locales/es.json'
 
 /**
  * Language priority (workspace-entry PRD): explicit persisted choice >
@@ -61,7 +62,8 @@ i18n
       uk: { translation: uk },
       ko: { translation: ko },
       vi: { translation: vi },
-      id: { translation: id }
+      id: { translation: id },
+      es: { translation: es }
     },
     lng: initialLanguage, // Explicit choice, else browser language, else 'en'
     fallbackLng: 'en',

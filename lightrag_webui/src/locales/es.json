@@ -1,0 +1,556 @@
+{
+  "settings": {
+    "language": "Idioma",
+    "theme": "Tema",
+    "light": "Claro",
+    "dark": "Oscuro",
+    "system": "Sistema"
+  },
+  "header": {
+    "documents": "Documentos",
+    "knowledgeGraph": "Grafo de conocimiento",
+    "retrieval": "Consulta",
+    "apiDocs": "Documentación de la API",
+    "projectRepository": "Repositorio del proyecto",
+    "appSettings": "Configuración",
+    "deploymentInfo": "Información de implementación",
+    "logout": "Cerrar sesión",
+    "frontendNeedsRebuild": "El frontend necesita recompilarse",
+    "themeToggle": {
+      "switchToLight": "Cambiar a tema claro",
+      "switchToDark": "Cambiar a tema oscuro"
+    }
+  },
+  "login": {
+    "description": "Ingresa tu usuario y contraseña para iniciar sesión en el sistema",
+    "username": "Usuario",
+    "usernamePlaceholder": "Ingresa un nombre de usuario",
+    "password": "Contraseña",
+    "passwordPlaceholder": "Ingresa una contraseña",
+    "loginButton": "Iniciar sesión",
+    "loggingIn": "Iniciando sesión...",
+    "successMessage": "Inicio de sesión exitoso",
+    "errorEmptyFields": "Por favor ingresa tu usuario y contraseña",
+    "errorInvalidCredentials": "Error al iniciar sesión; verifica tu usuario y contraseña",
+    "authDisabled": "La autenticación está desactivada. Usando modo sin inicio de sesión.",
+    "guestMode": "Acceso sin registro",
+    "consentLabel": "Acepto el {{documents}}",
+    "consentDocuments": "Acuerdo de Política de Privacidad",
+    "errorConsentRequired": "Por favor lee y acepta los acuerdos antes de iniciar sesión"
+  },
+  "common": {
+    "cancel": "Cancelar",
+    "save": "Guardar",
+    "saving": "Guardando...",
+    "saveFailed": "Error al guardar",
+    "errorBoundaryTitle": "Algo salió mal",
+    "errorBoundaryDescription": "Este panel no pudo renderizarse. Intenta de nuevo o cambia a otra pestaña.",
+    "errorBoundaryRetry": "Intentar de nuevo"
+  },
+  "documentPanel": {
+    "clearDocuments": {
+      "button": "Limpiar",
+      "tooltip": "Limpiar documentos",
+      "title": "Limpiar documentos",
+      "description": "Esto eliminará todos los documentos del sistema",
+      "warning": "ADVERTENCIA: ¡Esta acción eliminará permanentemente todos los documentos y no se puede deshacer!",
+      "confirm": "¿De verdad quieres eliminar todos los documentos?",
+      "confirmPrompt": "Escribe 'yes' para confirmar esta acción",
+      "confirmPlaceholder": "Escribe yes para confirmar",
+      "clearCache": "Limpiar caché del LLM",
+      "confirmButton": "SÍ",
+      "clearing": "Limpiando...",
+      "timeout": "La operación de limpieza excedió el tiempo de espera, intenta de nuevo",
+      "success": "Documentos eliminados correctamente",
+      "successWithCache": "Documentos y caché del LLM eliminados correctamente",
+      "partialSuccess": "Limpieza completada con errores:\n{{message}}",
+      "failed": "Error al limpiar documentos:\n{{message}}",
+      "error": "Error al limpiar documentos:\n{{error}}"
+    },
+    "deleteDocuments": {
+      "button": "Eliminar",
+      "tooltip": "Eliminar documentos seleccionados",
+      "title": "Eliminar documentos",
+      "description": "Esto eliminará permanentemente los documentos seleccionados del sistema",
+      "warning": "ADVERTENCIA: ¡Esta acción eliminará permanentemente los documentos seleccionados y no se puede deshacer!",
+      "confirm": "¿De verdad quieres eliminar {{count}} documento(s) seleccionado(s)?",
+      "confirmPrompt": "Escribe 'yes' para confirmar esta acción",
+      "confirmPlaceholder": "Escribe yes para confirmar",
+      "confirmButton": "SÍ",
+      "deleteFileOption": "También eliminar los archivos subidos",
+      "deleteFileTooltip": "Marca esta opción para eliminar también los archivos subidos correspondientes en el servidor",
+      "deleteLLMCacheOption": "También eliminar el caché de extracción del LLM",
+      "success": "El flujo de eliminación de documentos se inició correctamente",
+      "failed": "Error al eliminar documentos:\n{{message}}",
+      "error": "Error al eliminar documentos:\n{{error}}",
+      "busy": "El flujo de procesamiento está ocupado, intenta de nuevo más tarde",
+      "notAllowed": "No tienes permiso para realizar esta operación"
+    },
+    "selectDocuments": {
+      "selectCurrentPage": "Seleccionar página actual ({{count}})",
+      "deselectAll": "Deseleccionar todo ({{count}})"
+    },
+    "uploadDocuments": {
+      "button": "Subir",
+      "tooltip": "Subir documentos",
+      "title": "Subir documentos",
+      "description": "Arrastra y suelta tus documentos aquí o haz clic para explorar.",
+      "single": {
+        "uploading": "Subiendo {{name}}: {{percent}}%",
+        "success": "Subida exitosa:\n{{name}} se subió correctamente",
+        "failed": "Error al subir:\n{{name}}\n{{message}}",
+        "error": "Error al subir:\n{{name}}\n{{error}}"
+      },
+      "batch": {
+        "uploading": "Subiendo archivos...",
+        "success": "Archivos subidos correctamente",
+        "error": "Algunos archivos no se pudieron subir"
+      },
+      "generalError": "Error al subir\n{{error}}",
+      "fileTypes": "Tipos compatibles: {{types}}",
+      "fileUploader": {
+        "uploadProgress": "Progreso de subida de {{name}}",
+        "singleFileLimit": "No se puede subir más de 1 archivo a la vez",
+        "maxFilesLimit": "No se pueden subir más de {{count}} archivos",
+        "fileRejected": "El archivo {{name}} fue rechazado",
+        "unsupportedType": "Tipo de archivo no compatible",
+        "fileTooLarge": "El archivo es demasiado grande; el tamaño máximo es {{maxSize}}",
+        "dropHere": "Suelta los archivos aquí",
+        "dragAndDrop": "Arrastra y suelta archivos aquí, o haz clic para seleccionar archivos",
+        "removeFile": "Quitar archivo",
+        "uploadDescription": "Puedes subir {{isMultiple ? 'multiple' : count}} archivos (hasta {{maxSize}} cada uno)",
+        "duplicateFile": "El nombre del archivo ya existe en el caché del servidor"
+      }
+    },
+    "documentManager": {
+      "selectDocument": "Seleccionar documento {{name}}",
+      "title": "Gestión de documentos",
+      "scanButton": "Escanear/Reintentar",
+      "scanTooltip": "Escanear y procesar documentos en la carpeta de entrada, y reprocesar todos los documentos con error",
+      "refreshTooltip": "Restablecer lista de documentos",
+      "pipelineStatusButton": "Flujo",
+      "pipelineStatusTooltip": "Ver estado del flujo de procesamiento de documentos",
+      "uploadedTitle": "Documentos subidos",
+      "uploadedDescription": "Lista de documentos subidos y sus estados.",
+      "loading": "Cargando documentos...",
+      "loadErrorTitle": "No se pudieron cargar los documentos",
+      "retry": "Reintentar",
+      "emptyTitle": "Sin documentos",
+      "emptyDescription": "Todavía no hay documentos subidos.",
+      "columns": {
+        "id": "ID",
+        "fileName": "Nombre de archivo",
+        "summary": "Resumen",
+        "status": "Estado",
+        "length": "Longitud",
+        "chunks": "Fragmentos",
+        "created": "Creado",
+        "updated": "Actualizado",
+        "metadata": "Metadatos",
+        "select": "Seleccionar"
+      },
+      "filters": {
+        "all": "Todos",
+        "completed": "Completados",
+        "parse": "Analizando estructura",
+        "analyze": "Analizando contenido",
+        "process": "Procesando",
+        "deleting": "Eliminando",
+        "failed": "Con error"
+      },
+      "status": {
+        "all": "Todos",
+        "completed": "Completado",
+        "preprocessed": "Preprocesado",
+        "parsing": "Analizando estructura",
+        "analyzing": "Analizando contenido",
+        "processing": "Procesando",
+        "pending": "Pendiente",
+        "deleting": "Eliminando",
+        "failed": "Con error"
+      },
+      "errors": {
+        "loadFailed": "Error al cargar los documentos\n{{error}}",
+        "scanFailed": "Error al escanear los documentos\n{{error}}",
+        "scanProgressFailed": "Error al obtener el progreso del escaneo\n{{error}}"
+      },
+      "fileNameLabel": "Nombre de archivo",
+      "showButton": "Mostrar",
+      "hideButton": "Ocultar",
+      "showFileNameTooltip": "Mostrar nombre de archivo",
+      "hideFileNameTooltip": "Ocultar nombre de archivo",
+      "details": {
+        "title": "Detalles del estado",
+        "openTooltip": "Ver detalles del estado",
+        "content": "Detalles",
+        "copyButton": "Copiar",
+        "copyTooltip": "Copiar detalles del estado",
+        "copySuccess": "Detalles del estado copiados",
+        "copyFailed": "Error al copiar los detalles del estado"
+      }
+    },
+    "pipelineStatus": {
+      "positionLeft": "Alinear a la izquierda",
+      "positionCenter": "Centrar",
+      "positionRight": "Alinear a la derecha",
+      "title": "Estado del flujo de procesamiento",
+      "busy": "Flujo ocupado",
+      "cancellationRequested": "Cancelación solicitada",
+      "jobName": "Nombre del trabajo",
+      "startTime": "Hora de inicio",
+      "progress": "Progreso",
+      "unit": "Lote",
+      "pipelineMessages": "Mensajes del flujo",
+      "cancelButton": "Cancelar",
+      "cancelTooltip": "Cancelar el procesamiento del flujo",
+      "cancelConfirmTitle": "Confirmar cancelación del flujo",
+      "cancelConfirmDescription": "Esto interrumpirá el procesamiento en curso. ¿Seguro que deseas continuar?",
+      "cancelConfirmButton": "Confirmar cancelación",
+      "cancelInProgress": "Cancelación en progreso...",
+      "pipelineNotRunning": "El flujo no está en ejecución",
+      "cancelSuccess": "Cancelación del flujo solicitada",
+      "cancelFailed": "Error al cancelar el flujo\n{{error}}",
+      "cancelNotBusy": "El flujo no está en ejecución, no es necesario cancelar",
+      "errors": {
+        "fetchFailed": "Error al obtener el estado del flujo\n{{error}}"
+      }
+    }
+  },
+  "graphPanel": {
+    "dataIsTruncated": "Los datos del grafo están truncados al máximo de nodos",
+    "fetchRetriesExhausted": "No se pudieron cargar los datos del grafo. Usa actualizar para intentar de nuevo.",
+    "graphBuildFailed": "No se pudieron renderizar los datos del grafo. Usa actualizar para reintentar.",
+    "statusDialog": {
+      "title": "Configuración del servidor LightRAG",
+      "description": "Consulta el estado actual del sistema y la información de conexión"
+    },
+    "legend": "Leyenda",
+    "nodeTypes": {
+      "person": "Persona",
+      "category": "Categoría",
+      "geo": "Geográfico",
+      "location": "Ubicación",
+      "organization": "Organización",
+      "event": "Evento",
+      "equipment": "Equipo",
+      "weapon": "Arma",
+      "animal": "Animal",
+      "unknown": "Desconocido",
+      "object": "Objeto",
+      "group": "Grupo",
+      "technology": "Tecnología",
+      "product": "Producto",
+      "document": "Documento",
+      "content": "Contenido",
+      "data": "Datos",
+      "artifact": "Artefacto",
+      "concept": "Concepto",
+      "naturalobject": "Objeto natural",
+      "method": "Método",
+      "creature": "Criatura",
+      "plant": "Planta",
+      "disease": "Enfermedad",
+      "drug": "Fármaco",
+      "food": "Alimento",
+      "table": "Tabla",
+      "drawing": "Dibujo",
+      "equation": "Ecuación",
+      "other": "Otro"
+    },
+    "sideBar": {
+      "settings": {
+        "settings": "Configuración",
+        "healthCheck": "Verificación de estado",
+        "showPropertyPanel": "Mostrar panel de propiedades",
+        "showSearchBar": "Mostrar barra de búsqueda",
+        "showNodeLabel": "Mostrar etiqueta de nodo",
+        "nodeDraggable": "Nodos arrastrables",
+        "showEdgeLabel": "Mostrar etiqueta de arista",
+        "hideUnselectedEdges": "Ocultar aristas no seleccionadas",
+        "edgeEvents": "Eventos de aristas",
+        "edgeEventsDisabledHint": "Desactivado para grafos con más de {{count}} aristas",
+        "maxQueryDepth": "Profundidad máxima de consulta",
+        "maxNodes": "Máximo de nodos",
+        "resetToDefault": "Restablecer valores predeterminados",
+        "edgeSizeRange": "Rango de grosor de arista",
+        "depth": "P",
+        "node": "nodo",
+        "edge": "arista",
+        "degree": "Grado",
+        "save": "Guardar",
+        "refreshLayout": "Actualizar diseño"
+      },
+      "zoomControl": {
+        "zoomIn": "Acercar",
+        "zoomOut": "Alejar",
+        "resetZoom": "Restablecer zoom",
+        "rotateCamera": "Rotar en sentido horario",
+        "rotateCameraCounterClockwise": "Rotar en sentido antihorario"
+      },
+      "layoutsControl": {
+        "startAnimation": "Continuar animación de diseño",
+        "stopAnimation": "Detener animación de diseño",
+        "layoutGraph": "Diseño del grafo",
+        "layouts": {
+          "Circular": "Circular",
+          "Circlepack": "Empaquetado circular",
+          "Random": "Aleatorio",
+          "Noverlaps": "Sin superposición",
+          "Force Directed": "Dirigido por fuerzas",
+          "Force Atlas": "Force Atlas"
+        }
+      },
+      "fullScreenControl": {
+        "fullScreen": "Pantalla completa",
+        "windowed": "Modo ventana"
+      },
+      "legendControl": {
+        "toggleLegend": "Mostrar u ocultar leyenda"
+      }
+    },
+    "statusIndicator": {
+      "connected": "Conectado",
+      "disconnected": "Desconectado"
+    },
+    "statusCard": {
+      "unavailable": "Información de estado no disponible",
+      "serverInfo": "Información del servidor",
+      "inputDirectory": "Directorio de entrada",
+      "parser": "Analizador",
+      "mineru": "MinerU",
+      "docling": "Docling",
+      "otherSettings": "Otras configuraciones",
+      "llmConfig": "Configuración del modelo",
+      "llmBinding": "Proveedor de LLM",
+      "llmBindingHost": "Endpoint del LLM",
+      "llmModel": "Modelo LLM",
+      "embeddingConfig": "Configuración de embeddings",
+      "embeddingBinding": "Proveedor de embeddings",
+      "embeddingBindingHost": "Endpoint de embeddings",
+      "embeddingModel": "Modelo de embeddings",
+      "storageConfig": "Configuración de almacenamiento",
+      "kvStorage": "Almacenamiento KV",
+      "docStatusStorage": "Almacenamiento de estado de docs",
+      "graphStorage": "Almacenamiento de grafo",
+      "vectorStorage": "Almacenamiento vectorial",
+      "workspace": "Espacio de trabajo",
+      "rerankerConfig": "Configuración de reranker",
+      "rerankerBindingHost": "Endpoint de reranker",
+      "rerankerModel": "Modelo reranker",
+      "lockStatus": "Estado de bloqueo"
+    },
+    "propertiesView": {
+      "editProperty": "Editar {{property}}",
+      "editLockedByPipeline": "El flujo está ocupado; edición deshabilitada",
+      "editPropertyDescription": "Edita el valor de la propiedad en el área de texto de abajo.",
+      "errors": {
+        "duplicateName": "El nombre del nodo ya existe",
+        "invalidEntityName": "Ingresa un nombre de nodo válido",
+        "updateFailed": "Error al actualizar el nodo",
+        "tryAgainLater": "Por favor intenta más tarde",
+        "updateSuccessButMergeFailed": "Propiedades actualizadas, pero falló la fusión: {{error}}",
+        "mergeFailed": "Error al fusionar: {{error}}"
+      },
+      "success": {
+        "entityUpdated": "Nodo actualizado correctamente",
+        "relationUpdated": "Relación actualizada correctamente",
+        "entityMerged": "Nodos fusionados correctamente"
+      },
+      "mergeOptionLabel": "Fusionar automáticamente cuando se encuentre un nombre duplicado",
+      "mergeOptionDescription": "Si se activa, renombrar a un nombre existente fusionará este nodo con el existente en lugar de fallar.",
+      "mergeDialog": {
+        "title": "Nodo fusionado",
+        "description": "\"{{source}}\" se ha fusionado en \"{{target}}\".",
+        "refreshHint": "Actualiza el grafo para cargar la estructura más reciente.",
+        "keepCurrentStart": "Actualizar y mantener el nodo inicial actual",
+        "useMergedStart": "Actualizar y usar el nodo fusionado",
+        "refreshing": "Actualizando grafo..."
+      },
+      "node": {
+        "title": "Nodo",
+        "id": "ID",
+        "labels": "Etiquetas",
+        "degree": "Grado",
+        "properties": "Propiedades",
+        "relationships": "Relaciones (dentro del subgrafo)",
+        "expandNode": "Expandir nodo",
+        "pruneNode": "Ocultar nodo",
+        "deleteAllNodesError": "No se permite eliminar todos los nodos del grafo",
+        "nodesRemoved": "Se eliminaron {{count}} nodos, incluidos nodos huérfanos",
+        "noNewNodes": "No se encontraron nodos expandibles",
+        "propertyNames": {
+          "description": "Descripción",
+          "entity_id": "Nombre",
+          "entity_type": "Tipo",
+          "source_id": "ID-C",
+          "Neighbour": "Vecino",
+          "file_path": "Archivo",
+          "keywords": "Claves",
+          "weight": "Peso"
+        }
+      },
+      "edge": {
+        "title": "Relación",
+        "id": "ID",
+        "type": "Tipo",
+        "source": "Origen",
+        "target": "Destino",
+        "properties": "Propiedades"
+      }
+    },
+    "search": {
+      "placeholder": "Buscar nodos en la página...",
+      "message": "Y {{count}} más"
+    },
+    "graphLabels": {
+      "selectTooltip": "Obtener subgrafo de un nodo (etiqueta)",
+      "noLabels": "No se encontraron nodos coincidentes",
+      "label": "Buscar nombre de nodo",
+      "placeholder": "Buscar nombre de nodo...",
+      "andOthers": "Y {{count}} más",
+      "refreshGlobalTooltip": "Actualizar datos globales del grafo y restablecer historial de búsqueda",
+      "refreshCurrentLabelTooltip": "Actualizar datos del grafo de la página actual",
+      "refreshingTooltip": "Actualizando datos..."
+    },
+    "emptyGraph": "Vacío (intenta recargar de nuevo)"
+  },
+  "retrievePanel": {
+    "chatMessage": {
+      "aiContentNotice": "Contenido generado por IA — por favor verifica la información.",
+      "copyTooltip": "Copiar al portapapeles",
+      "copyError": "Error al copiar texto al portapapeles",
+      "copyEmpty": "No hay contenido para copiar",
+      "copySuccess": "Contenido copiado al portapapeles",
+      "copySuccessLegacy": "Contenido copiado (método heredado)",
+      "copySuccessManual": "Contenido copiado (método manual)",
+      "copyFailed": "Error al copiar contenido",
+      "copyManualInstruction": "Por favor selecciona y copia el texto manualmente",
+      "thinking": "Pensando...",
+      "thinkingTime": "Tiempo de razonamiento {{time}}s",
+      "thinkingInProgress": "Razonamiento en curso...",
+      "responseTime": "Tiempo de respuesta {{time}}s",
+      "firstTokenTime": "Primer token {{time}}s",
+      "progress": {
+        "extracting_keywords": "Extrayendo palabras clave...",
+        "retrieving_entities": "Recuperando entidades...",
+        "retrieving_relations": "Recuperando relaciones...",
+        "retrieving_chunks": "Recuperando fragmentos de texto...",
+        "reranking": "Reordenando resultados...",
+        "generating_response": "Generando respuesta..."
+      }
+    },
+    "retrieval": {
+      "startPrompt": "Inicia una consulta escribiendo tu pregunta abajo",
+      "scrollToBottom": "Ir al mensaje más reciente",
+      "clear": "Limpiar",
+      "send": "Enviar",
+      "stop": "Detener",
+      "userTerminated": "Detenido por el usuario — la respuesta puede estar incompleta",
+      "placeholder": "Escribe tu consulta (admite prefijo: /<Modo de consulta>)",
+      "error": "Error: No se pudo obtener respuesta",
+      "queryModeError": "Solo admite los siguientes modos de consulta: {{modes}}",
+      "queryModePrefixInvalid": "Prefijo de modo de consulta inválido. Usa: /<modo> [espacio] tu consulta",
+      "queryEmpty": "Por favor ingresa una pregunta antes de enviar.",
+      "queryTooShort": "Tu consulta es demasiado corta. Ingresa al menos 3 caracteres en alfabeto latino o una combinación equivalente; cada carácter chino, japonés o coreano cuenta como 2.",
+      "dismissError": "Descartar error",
+      "clearConfirmTitle": "¿Limpiar conversación?",
+      "clearConfirmDescription": "Esto eliminará todos los mensajes y el historial de conversación guardado. Esta acción no se puede deshacer.",
+      "clearConfirmCancel": "Cancelar",
+      "clearConfirmButton": "Limpiar conversación",
+      "conversationLabel": "Conversación"
+    },
+    "querySettings": {
+      "parametersTitle": "Parámetros",
+      "parametersDescription": "Configura tus parámetros de consulta",
+      "parametersScopeNotice": "Afecta las consultas desde este navegador",
+      "parametersScopeTooltip": "Estos parámetros se guardan en este navegador y siguen vigentes hasta que los cambies; las consultas enviadas desde /workspace abiertas en él también los usan. Es un estado local por navegador, no una política global del servidor: otros navegadores y dispositivos no se ven afectados.",
+      "parametersScopeHelpLabel": "Acerca del alcance de los parámetros",
+      "queryMode": "Modo de consulta",
+      "queryModeTooltip": "Selecciona la estrategia de recuperación:\n• Naive (Ingenuo): Recuperación vectorial tradicional por fragmentos de texto\n• Local: Enfoque en recuperación de entidades\n• Global: Enfoque en recuperación de relaciones\n• Hybrid (Híbrido): Local+Global\n• Mix (Mixto): Local+Global+Naive\n• Bypass (Directo): Omite la recuperación y envía el historial de conversación y la pregunta actual al LLM",
+      "queryModeWarning": "Puede reducir la calidad de recuperación",
+      "queryModeOptions": {
+        "naive": "Ingenuo (Naive)",
+        "local": "Local",
+        "global": "Global",
+        "hybrid": "Híbrido",
+        "mix": "Mixto",
+        "bypass": "Directo (Bypass)"
+      },
+      "responseFormat": "Formato de respuesta",
+      "responseFormatTooltip": "Define el formato de la respuesta. Ejemplos:\n• Múltiples párrafos\n• Un solo párrafo\n• Lista con viñetas",
+      "responseFormatOptions": {
+        "multipleParagraphs": "Múltiples párrafos",
+        "singleParagraph": "Un solo párrafo",
+        "bulletPoints": "Lista con viñetas"
+      },
+      "topK": "Top K del grafo",
+      "topKTooltip": "Cantidad de entidades y relaciones a recuperar. Aplicable para modos distintos de Naive.",
+      "topKPlaceholder": "Ingresa valor de top_k",
+      "chunkTopK": "Top K de fragmentos",
+      "chunkTopKTooltip": "Cantidad de fragmentos de texto a recuperar, aplicable a todos los modos.",
+      "chunkTopKPlaceholder": "Ingresa valor de chunk_top_k",
+      "maxEntityTokens": "Máx. tokens de entidades",
+      "maxEntityTokensTooltip": "Número máximo de tokens asignados al contexto de entidades en el sistema unificado de control de tokens",
+      "maxRelationTokens": "Máx. tokens de relaciones",
+      "maxRelationTokensTooltip": "Número máximo de tokens asignados al contexto de relaciones en el sistema unificado de control de tokens",
+      "maxTotalTokens": "Máx. tokens totales",
+      "maxTotalTokensTooltip": "Presupuesto máximo total de tokens para todo el contexto de consulta (entidades + relaciones + fragmentos + prompt del sistema)",
+      "historyTurns": "Turnos de historial",
+      "historyTurnsTooltip": "Número de turnos completos de conversación (pares usuario-asistente) a considerar en el contexto de respuesta",
+      "historyTurnsPlaceholder": "Número de turnos de historial",
+      "onlyNeedContext": "Solo necesitar contexto",
+      "onlyNeedContextTooltip": "Si está activado, solo devuelve el contexto recuperado sin generar una respuesta",
+      "onlyNeedPrompt": "Solo necesitar prompt",
+      "onlyNeedPromptTooltip": "Si está activado, solo devuelve el prompt generado sin producir una respuesta",
+      "streamResponse": "Respuesta en streaming",
+      "streamResponseTooltip": "Si está activado, habilita la salida en flujo continuo para respuestas en tiempo real",
+      "userPrompt": "Prompt adicional de salida",
+      "userPromptTooltip": "Indica requisitos adicionales de respuesta al LLM (sin relación con el contenido de la consulta, solo para procesar la salida). El servidor puede anteponer un prompt global a este texto. Déjalo vacío para enviar solo el prompt global del servidor.",
+      "userPromptPlaceholder": "Ingresa un prompt personalizado (opcional)",
+      "disableUserPromptPrefix": "Ignorar prompt global",
+      "disableUserPromptPrefixTooltip": "No anteponer el prompt global de salida del servidor al prompt adicional de salida anterior. Activa esto para controlar las instrucciones finales por completo desde aquí.",
+      "enableRerank": "Habilitar Rerank",
+      "enableRerankTooltip": "Habilita el reordenamiento (rerank) para los fragmentos de texto recuperados. Si está activado pero no hay un modelo de rerank configurado, se emitirá una advertencia. El valor predeterminado es activado."
+    }
+  },
+  "pagination": {
+    "showing": "Mostrando {{start}} a {{end}} de {{total}} registros",
+    "page": "Página",
+    "pageSize": "Tamaño de página",
+    "firstPage": "Primera página",
+    "prevPage": "Página anterior",
+    "nextPage": "Página siguiente",
+    "lastPage": "Última página"
+  },
+  "workspace": {
+    "welcome": {
+      "defaultMarkdown": "¡Bienvenido! Haz preguntas sobre la base de conocimiento y obtén respuestas con citas. Inicia sesión para comenzar.",
+      "enterButton": "Entrar al espacio de trabajo",
+      "loginButton": "Iniciar sesión",
+      "enterFailed": "No se pudo conectar con el servidor. Por favor intenta de nuevo."
+    },
+    "queryEmpty": {
+      "defaultMarkdown": "Pregunta cualquier cosa sobre la base de conocimiento para comenzar."
+    }
+  },
+  "migration": {
+    "failedTitle": "No se pudo preparar la configuración local",
+    "failedBody": "Tu configuración guardada no pudo migrarse al nuevo formato de almacenamiento. No se perdió nada — recarga la página para intentar de nuevo.",
+    "dataLostTitle": "No se pudo recuperar parte de la configuración guardada",
+    "dataLostBody": "El almacenamiento del navegador estaba lleno, por lo que parte de tu configuración guardada (tema, idioma, preferencias) no pudo conservarse y ya no es recuperable. Al continuar se conservará lo que sobrevivió y se usarán los valores predeterminados para el resto.",
+    "continueAfterLoss": "Continuar",
+    "retry": "Recargar",
+    "historyDropped": "El historial del chat no cupo en el almacenamiento del navegador durante la actualización y se descartó. La configuración se migró con normalidad."
+  },
+  "retrievalHistory": {
+    "quotaDropped": "El almacenamiento del navegador está lleno: el historial del chat ya no se está guardando. La conversación actual seguirá visible hasta que salgas de la página."
+  },
+  "webuiAuth": {
+    "checking": "Verificando acceso a la WebUI…",
+    "title": "Se requiere configuración de cuentas",
+    "guidance": "Este servidor usa una clave de API sin cuentas de usuario. Para usar la WebUI protegida, configura AUTH_ACCOUNTS y un TOKEN_SECRET robusto distinto del predeterminado, reinicia el servidor e inicia sesión. Conserva tu clave de API para acceso programático; no la elimines para habilitar el acceso de invitado.",
+    "unavailableTitle": "No se pudo determinar el acceso a la WebUI",
+    "unavailable": "El servidor no informó cómo está configurado el acceso a la WebUI: puede estar inaccesible en este momento o su backend podría ser anterior a esta WebUI. Verifica la conexión y que las versiones del frontend y backend coincidan, y vuelve a comprobarlo. Nunca se habilita el acceso de invitado sin esta información.",
+    "retry": "Verificar de nuevo"
+  }
+}
